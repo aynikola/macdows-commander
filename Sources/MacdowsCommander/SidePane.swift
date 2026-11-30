@@ -1,5 +1,16 @@
 import AppKit
 import AVKit
+import Quartz
+
+extension NSView {
+    /// The pane takes the room the panel has: what is shown inside must never push the window or the panels bigger.
+    func fitsAvailableRoom() {
+        for orientation in [NSLayoutConstraint.Orientation.horizontal, .vertical] {
+            setContentCompressionResistancePriority(.init(1), for: orientation)
+            setContentHuggingPriority(.init(1), for: orientation)
+        }
+    }
+}
 
 /// A pane laid over the panel that is not being used: size info (Ctrl+Q), preview (⌥F3) or the AI chat (F12).
 /// The keyboard stays with the other panel, so the arrow keys keep moving the cursor and the pane follows.
@@ -21,7 +32,8 @@ final class SidePaneView: NSView {
         hint.textColor = Theme.onAccent.withAlphaComponent(0.85)
         hint.alignment = .right
         hint.lineBreakMode = .byTruncatingHead
-        hint.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        titleLabel.setContentCompressionResistancePriority(.init(2), for: .horizontal)
+        hint.setContentCompressionResistancePriority(.init(1), for: .horizontal)
         closeButton.title = "✕"
         closeButton.isBordered = false
         closeButton.font = AppFont.interface(13, bold: true)
@@ -144,11 +156,12 @@ final class PreviewPaneContent: NSView {
     private let textScroll = NSTextView.scrollableTextView()
     private let player = AVPlayerView()
     private let message = NSTextField(wrappingLabelWithString: "")
-    private var shown: NSView?
+    /// Pages and Office files, made when the first one comes.
+    private var quickLook: QLPreviewView?
 
     private var textView: NSTextView? { textScroll.documentView as? NSTextView }
 
-    enum Shown { case nothing, image, text, media, message }
+    enum Shown { case nothing, image, text, media, message, document }
     private(set) var kind = Shown.nothing
     var shownText: String { kind == .text ? textView?.string ?? "" : message.stringValue }
 
@@ -167,6 +180,7 @@ final class PreviewPaneContent: NSView {
         for view in [imageView, textScroll, player, message] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             view.isHidden = true
+            view.fitsAvailableRoom()
             addSubview(view)
         }
         for view in [imageView, textScroll, player] as [NSView] {
@@ -189,6 +203,7 @@ final class PreviewPaneContent: NSView {
     private func only(_ view: NSView) {
         kind = view === imageView ? .image : view === textScroll ? .text : view === player ? .media : .message
         if view !== player { player.player?.pause() }
+        quickLook?.isHidden = true
         for other in [imageView, textScroll, player, message] as [NSView] { other.isHidden = other !== view }
     }
 
@@ -215,8 +230,33 @@ final class PreviewPaneContent: NSView {
         only(message)
     }
 
+    func show(document url: URL) {
+        if quickLook == nil, let view = QLPreviewView(frame: bounds, style: .compact) {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            view.shouldCloseWithWindow = false
+            view.fitsAvailableRoom()
+            addSubview(view)
+            NSLayoutConstraint.activate([
+                view.topAnchor.constraint(equalTo: topAnchor, constant: 4),
+                view.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4),
+                view.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4),
+                view.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
+            ])
+            quickLook = view
+        }
+        guard let quickLook else { return }
+        only(message)
+        message.isHidden = true
+        kind = .document
+        quickLook.isHidden = false
+        quickLook.previewItem = url as NSURL
+    }
+
     func stop() {
         player.player?.pause()
         player.player = nil
+        quickLook?.close()
+        quickLook?.removeFromSuperview()
+        quickLook = nil
     }
 }

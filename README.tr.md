@@ -1,6 +1,6 @@
 # Macdows Commander
 
-macOS için Windows Commander ruhunda, iki panelli yerel dosya yöneticisi. Swift ve AppKit ile yazıldı; klavyeyle çalışır, FTP, SSH, editörler ve resim aracı içindedir.
+macOS için Windows Commander ruhunda, iki panelli yerel dosya yöneticisi. Swift ve AppKit ile yazıldı; klavyeyle çalışır, FTP, SSH, editörler, belge önizleme ve katmanlı fotoğraf editörü içindedir.
 
 [English](README.md) · **Türkçe**
 
@@ -21,7 +21,8 @@ macOS için Windows Commander ruhunda, iki panelli yerel dosya yöneticisi. Swif
 - Paneller arasındaki çubuğu sürükleyerek boyutlandırın; uygulama kapandığınız klasörlerde açılır
 - `F2` aynı klasörü diğer panelde açar, alttaki yol kutusuna yol yapıştırıp Enter ile gidilir
 - `⌘1`, `⌘2`, `⌘3` ada, boyuta ve tarihe göre sıralar; `⌘4` en yeniyi üste alır, klasör ve dosya karışık
-- `F3` metin, HTML, Markdown, resim, PDF, video ve ses önizler
+- `F3` metin, HTML, Markdown, resim, PDF, video, ses ve Pages, Word, Excel, PowerPoint dosyalarını önizler
+- `⌘P` baktığınız şeyi yazdırır
 - Finder'dan dosya sürükleyip bırakabilir, Finder'a sürükleyebilirsiniz
 - Ad ve içerik araması, zip ve tar arşivlerine girme, favori klasörler
 - `F11` Mac'in paylaşım menüsünü açar, `⌥F2` iki dosyayı karşılaştırır
@@ -44,19 +45,38 @@ HTML, CSS, JavaScript ve PHP renklendirmesi; sözdizimi hataları kendi satırı
 
 HTML veya Markdown'u doğrudan sayfanın üstüne yazarsınız, kaynak bir tuş uzaktadır. Araç çubuğu imlecin bulunduğu biçimi gösterir, tablolara satır ve sütun eklenip silinir. Yapıştırılan metinde yalnızca düğmelerle yapılabilenler kalır; diğer etiket, öznitelik ve betikler silinir.
 
+**Farklı Kaydet** belgeyi dönüştürür: HTML, Markdown, PDF, Word (.docx) veya Pages. PDF, Word ve Pages birer kopyadır; yazdığınız belge olduğu gibi kalır. Pages'e kaydetmek için Pages uygulaması gerekir; macOS onu kontrol etmek için bir kez izin sorar. `⌘P` yazdırır.
+
 | | |
 |---|---|
 | ![Yazı editörü](docs/images/writer.jpg) | ![Yazı editöründe renkli kutular](docs/images/writer-boxes.jpg) |
 
 ### Görüntüleyici ve resim aracı (F3)
 
-Resimler gerçek boyutunda açılır. Kırpma, resim ve tuval boyutu, döndürme, çevirme, renkli ve gölgeli yazı. PNG, JPG veya WebP olarak kaydeder. PDF sayfaları da açılır ve resim olarak kaydedilir. HTML ve Markdown dosyaları sayfa veya kaynak olarak görünür; içlerindeki betikler çalışmaz.
+Resimler gerçek boyutunda açılır; PSD ve HEIC de. Kırpma, resim ve tuval boyutu, döndürme, çevirme, renkli ve gölgeli yazı. Farklı Kaydet PNG, JPG, WebP veya GIF'e dönüştürür. PDF sayfaları da açılır ve resim olarak kaydedilir. HTML ve Markdown dosyaları sayfa veya kaynak olarak görünür; içlerindeki betikler çalışmaz.
 
 | | |
 |---|---|
 | ![Gölgeli yazı ekleme](docs/images/image-text.jpg) | ![Resim kırpma](docs/images/image-crop.jpg) |
 
 ![Sayfa olarak gösterilen Markdown](docs/images/markdown-preview.jpg)
+
+### Macdows Photo Magic
+
+Resim önizlemesindeki **✨ Macdows Photo Magic** düğmesi katmanlı bir editör açar:
+
+- Gizlenen, sıralanan, saydamlaştırılan, taşınan ve boyutlandırılan katmanlar; fotoğrafın üstüne şeffaf PNG
+- Özneyi arka planından dekupe etme (macOS 14 veya üstü)
+- Serbest veya oranlı kırpma (1:1, 4:3, 3:2, 16:9, 9:16…) ve yeniden boyutlandırma
+- İstediğiniz yazı tipi ve renkte, konturlu ve gölgeli yazı
+- Silgi, fırça, sihirli silgi, dikdörtgen, elips ve kement seçimi, renk seçici
+- PNG, JPG, WebP veya GIF olarak dışa aktarma ve yazdırma
+
+### Belgeler ve video
+
+`F3` Pages, Word, Excel, PowerPoint, Numbers, Keynote ve OpenDocument dosyalarını Mac'in Quick Look'uyla açar. Word belgeleri görüntüleyiciden yazdırılır; tablolar, sunumlar ve Pages belgeleri kendi uygulamasından.
+
+Videonun altından, seçtiğiniz saniyeden başlayan döngülü **GIF** yapın, o anın **ekran görüntüsünü** alın ya da bir klasöre **her saniyeden bir görüntü** yazdırın.
 
 ### Yapay zekâ yardımı (F12 ve Write'ta)
 
@@ -86,6 +106,8 @@ Görünüm menüsünden Varsayılan koyu, Açık, Krem ve Windows Commander; fon
 Tüm kısayollar ve kılavuz için uygulamada `⌥F1`'e basın; Türkçe ve İngilizce vardır.
 
 ## İndirme
+
+İndirilen sürüm 1.3'tür. Photo Magic, belge önizleme, yazdırma, yeni Farklı Kaydet biçimleri ve video araçları ondan sonra geldi: yeni sürüm çıkana kadar bunlar için kaynaktan derleyin.
 
 [DMG'yi indirin](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.3.dmg), açın ve **Macdows Commander**'ı yanındaki **Applications** (Uygulamalar) klasörünün üstüne sürükleyin. macOS 13 veya üstündeki Apple Silicon ve Intel Mac'lerde çalışır. Uygulamanın zip'i de [Releases](https://github.com/aynikola/macdows-commander/releases/latest) sayfasında.
 

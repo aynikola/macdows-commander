@@ -254,7 +254,9 @@ final class ImageViewerController: NSWindowController, NSWindowDelegate, NSTextF
             tool("image.rotate", #selector(rotateAngleClicked)),
             ImageEditUI.button("⇋", tip: L10n.t("image.flipH"), self, #selector(flipHorizontalClicked)),
             ImageEditUI.button("⇅", tip: L10n.t("image.flipV"), self, #selector(flipVerticalClicked)),
-            tool("image.text", #selector(textClicked)), undoButton, redoButton, tool("image.saveAs", #selector(saveAsClicked)), pdfGroup,
+            tool("image.text", #selector(textClicked)), undoButton, redoButton, tool("image.saveAs", #selector(saveAsClicked)),
+            ImageEditUI.button("🖨", tip: L10n.t("print.button") + " ⌘P", self, #selector(printCurrent(_:))),
+            ImageEditUI.button("✨ Macdows Photo Magic", tip: L10n.t("magic.tip"), self, #selector(photoMagicClicked)), pdfGroup,
         ]
         let toolbar = NSStackView(views: views + [NSView()])
         toolbar.spacing = 4
@@ -517,6 +519,37 @@ final class ImageViewerController: NSWindowController, NSWindowDelegate, NSTextF
         alert.beginSheetModal(for: window) { answer($0 == .alertFirstButtonReturn) }
     }
 
+    @objc func printCurrent(_ sender: Any?) {
+        let item = items[index]
+        applyTool()
+        // An untouched PDF prints all its pages as they are.
+        if (item.name as NSString).pathExtension.lowercased() == "pdf", !isDirty {
+            item.fetch { [weak self] url in
+                guard let self, let url else { return }
+                if !Printing.pdf(url, window: self.window) { self.showProblem(L10n.t("image.cannotOpen", item.name)) }
+            }
+            return
+        }
+        withSession { [weak self] session in
+            guard let self else { return }
+            let image = session.current
+            Printing.image(NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height)), title: item.name, window: self.window)
+        }
+    }
+
+    @objc func photoMagicClicked() {
+        applyTool()
+        withSession { [weak self] session in
+            guard let self else { return }
+            let item = self.items[self.index]
+            let editor = PhotoMagicController.open(image: session.current, name: item.name, folder: item.localFolder)
+            editor.onSaved = { [weak self] in
+                self?.cache.removeAllObjects()
+                self?.onSaved?()
+            }
+        }
+    }
+
     private func escapePressed() {
         if overlay.mode != .off {
             cancelTool()
@@ -531,6 +564,7 @@ final class ImageViewerController: NSWindowController, NSWindowDelegate, NSTextF
         if command {
             switch letter {
             case "s": saveAsClicked()
+            case "p": printCurrent(nil)
             case "z": event.modifierFlags.contains(.shift) ? redoClicked() : undoClicked()
             default: return false
             }
@@ -680,7 +714,19 @@ final class TextViewerController: NSWindowController, NSWindowDelegate, WKNaviga
         show(page: showsPage)
     }
 
+    @objc func printCurrent(_ sender: Any?) {
+        if isShowingPage, let webView {
+            Printing.web(webView, title: window?.title ?? "", window: window)
+        } else if let text = textScroll.documentView as? NSTextView {
+            Printing.plain(text.string, title: window?.title ?? "", window: window)
+        }
+    }
+
     private func handleKey(_ event: NSEvent) -> Bool {
+        if event.modifierFlags.intersection([.command, .control, .option]) == .command, event.charactersIgnoringModifiers?.lowercased() == "p" {
+            printCurrent(nil)
+            return true
+        }
         switch event.keyCode {
         case 53, 99:
             close()

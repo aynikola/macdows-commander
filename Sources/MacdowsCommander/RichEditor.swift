@@ -689,7 +689,7 @@ final class RichEditorController: NSWindowController, NSWindowDelegate, WKNaviga
     })();
     """#
 
-    private let webView: WKWebView
+    let webView: WKWebView
     private let handler: DocumentFilesHandler
     private var page: RichDocument
     private var encoded: EditorDocument
@@ -914,6 +914,9 @@ final class RichEditorController: NSWindowController, NSWindowDelegate, WKNaviga
         }
     }
 
+    /// Where relative pictures are looked up, for documents on this Mac.
+    var localFolder: String? { source == nil ? folder : nil }
+
     // MARK: Save as
 
     /// Replaced in tests, where nobody can answer a panel. Gives the chosen path, already confirmed if it replaces a file.
@@ -932,9 +935,24 @@ final class RichEditorController: NSWindowController, NSWindowDelegate, WKNaviga
                 completion?(false)
                 return
             }
+            if Self.exportExtensions.contains((path as NSString).pathExtension.lowercased()) {
+                self.saveCopy(to: path, completion: completion)
+                return
+            }
             if Self.existing(path: path, source: self.source).map({ $0 !== self }) == true {
                 self.onMessage?(L10n.t("edit.alreadyOpen", (path as NSString).lastPathComponent))
                 completion?(false)
+                return
+            }
+            // Typed code belongs to the old format, so it goes through the page before changing kind.
+            if self.isShowingSource, Self.isMarkdownName(path) != self.isMarkdown {
+                self.toggleSource { [weak self] in
+                    self?.chooseSavePath = { [weak self] answer in
+                        self?.chooseSavePath = nil
+                        answer(path)
+                    }
+                    self?.saveAs(completion: completion)
+                }
                 return
             }
             let previous = (self.target, self.stamp)
@@ -953,6 +971,40 @@ final class RichEditorController: NSWindowController, NSWindowDelegate, WKNaviga
         }
     }
 
+    /// PDF, Word and Pages copies. For a server they are made here and then uploaded.
+    private func saveCopy(to path: String, completion: ((Bool) -> Void)?) {
+        let name = (path as NSString).lastPathComponent
+        let local = source == nil ? URL(fileURLWithPath: path) : FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + "-" + name)
+        isSaving = true
+        let finish: (Error?) -> Void = { [weak self] error in
+            guard let self else { return }
+            self.isSaving = false
+            if let error {
+                let alert = NSAlert(error: error)
+                alert.messageText = L10n.t("edit.saveFailed", name)
+                alert.informativeText = error.localizedDescription
+                if let window = self.window { alert.beginSheetModal(for: window) } else { alert.runModal() }
+                completion?(false)
+                return
+            }
+            self.onSaved?()
+            self.onMessage?(L10n.t("export.done", name))
+            completion?(true)
+        }
+        export(to: local) { [weak self] error in
+            guard let self, let source = self.source, error == nil else { return finish(error) }
+            self.queue.async {
+                var failure: Error?
+                do { try source.upload(local, to: path, progress: { _ in true }) } catch { failure = error }
+                try? FileManager.default.removeItem(at: local)
+                DispatchQueue.main.async {
+                    if failure == nil { self.onSaved?() }
+                    finish(failure)
+                }
+            }
+        }
+    }
+
     private func chooseNewPath(_ answer: @escaping (String?) -> Void) {
         if let chooseSavePath { return chooseSavePath(answer) }
         guard let window else { return answer(nil) }
@@ -962,7 +1014,26 @@ final class RichEditorController: NSWindowController, NSWindowDelegate, WKNaviga
             panel.nameFieldStringValue = target?.name ?? "belge.html"
             panel.canCreateDirectories = true
             panel.isExtensionHidden = false
-            panel.beginSheetModal(for: window) { answer($0 == .OK ? panel.url?.path : nil) }
+            let popup = NSPopUpButton(frame: .zero, pullsDown: false)
+            Self.saveFormats.forEach { popup.addItem(withTitle: $0.title) }
+            let current = (panel.nameFieldStringValue as NSString).pathExtension.lowercased()
+            popup.selectItem(at: Self.saveFormats.firstIndex { $0.ext == current } ?? (Self.isMarkdownName(panel.nameFieldStringValue) ? 1 : 0))
+            let changer = BlockTarget { [weak popup, weak panel] in
+                guard let popup, let panel else { return }
+                let stem = (panel.nameFieldStringValue as NSString).deletingPathExtension
+                panel.nameFieldStringValue = stem + "." + Self.saveFormats[popup.indexOfSelectedItem].ext
+            }
+            popup.target = changer
+            popup.action = #selector(BlockTarget.fire)
+            let row = ImageEditUI.labeled(L10n.t("image.format"), popup)
+            let box = NSStackView(views: [row])
+            box.edgeInsets = NSEdgeInsets(top: 8, left: 8, bottom: 8, right: 8)
+            box.frame = NSRect(origin: .zero, size: box.fittingSize)
+            panel.accessoryView = box
+            panel.beginSheetModal(for: window) { response in
+                withExtendedLifetime(changer) {}
+                answer(response == .OK ? panel.url?.path : nil)
+            }
             return
         }
         // The Mac's save panel can't browse a server, so this asks for a name in the same folder.
@@ -1015,6 +1086,7 @@ final class RichEditorController: NSWindowController, NSWindowDelegate, WKNaviga
         let views: [NSView] = [
             action(L10n.t("edit.save"), #selector(saveClicked)),
             action(L10n.t("edit.saveAs"), #selector(saveAsClicked)),
+            action("🖨", tip: L10n.t("print.button") + " ⌘P", #selector(printCurrent(_:))),
             sourceToggle(),
             tracked("bold", command("B", 0, tip: "⌘B")), tracked("italic", command("I", 1, tip: "⌘I")), tracked("underline", command("U", 2, tip: "⌘U")),
             tracked("h1", command("H1", 3, tip: "⌘1")), tracked("h2", command("H2", 4, tip: "⌘2")), tracked("h3", command("H3", 5, tip: "⌘3")), tracked("p", command("¶", 6, tip: "⌘0")),
@@ -1033,7 +1105,7 @@ final class RichEditorController: NSWindowController, NSWindowDelegate, WKNaviga
             aiMenu(),
             command("↶", 13, tip: "⌘Z"), command("↷", 14, tip: "⌘⇧Z"),
         ]
-        formatControls = views.compactMap { $0 as? NSControl }.filter { $0 !== sourceButton && $0.action != #selector(saveClicked) && $0.action != #selector(saveAsClicked) }
+        formatControls = views.compactMap { $0 as? NSControl }.filter { $0 !== sourceButton && $0.action != #selector(saveClicked) && $0.action != #selector(saveAsClicked) && $0.action != #selector(printCurrent(_:)) }
         aiStatus.font = AppFont.interface(11)
         aiStatus.textColor = .secondaryLabelColor
         aiStatus.lineBreakMode = .byTruncatingTail
@@ -1137,6 +1209,7 @@ final class RichEditorController: NSWindowController, NSWindowDelegate, WKNaviga
     }
 
     @objc private func saveClicked() { save() }
+    @objc func printCurrent(_ sender: Any?) { printDocument() }
     @objc private func linkClicked() { askForLink() }
 
     /// A JavaScript string, safely quoted.
@@ -1198,6 +1271,10 @@ final class RichEditorController: NSWindowController, NSWindowDelegate, WKNaviga
         let shift = flags.contains(.shift)
         if key == "s" {
             if shift { saveAs() } else { save() }
+            return true
+        }
+        if key == "p", !shift {
+            printDocument()
             return true
         }
         if key == "k", shift {

@@ -13,6 +13,21 @@ final class MediaViewerController: NSWindowController, NSWindowDelegate {
 
     var onClosed: (() -> Void)?
     var onIndexChange: ((String) -> Void)?
+    var onSaved: (() -> Void)?
+
+    private(set) var currentURL: URL?
+    var isExporting = false
+    var exportTask: Task<Void, Never>?
+    private let status = NSTextField(labelWithString: "")
+    private let tools = NSStackView()
+
+    var currentItem: ViewerItem { items[index] }
+    var currentSeconds: Double {
+        let seconds = playerView.player?.currentTime().seconds ?? 0
+        return seconds.isFinite ? max(0, seconds) : 0
+    }
+
+    func showStatus(_ text: String) { status.stringValue = text }
 
     private let items: [ViewerItem]
     private var index: Int
@@ -49,11 +64,27 @@ final class MediaViewerController: NSWindowController, NSWindowDelegate {
         message.translatesAutoresizingMaskIntoConstraints = false
         content.addSubview(playerView)
         content.addSubview(message)
+        status.font = AppFont.interface(11)
+        status.textColor = .secondaryLabelColor
+        status.lineBreakMode = .byTruncatingMiddle
+        status.setContentCompressionResistancePriority(.init(1), for: .horizontal)
+        [ImageEditUI.button("GIF…", tip: L10n.t("video.gifTitle"), self, #selector(gifClicked)),
+         ImageEditUI.button("📷 " + L10n.t("video.snapshot"), self, #selector(snapshotClicked)),
+         ImageEditUI.button(L10n.t("video.frames"), self, #selector(framesClicked)), status, NSView()].forEach { tools.addArrangedSubview($0) }
+        tools.spacing = 6
+        tools.edgeInsets = NSEdgeInsets(top: 4, left: 8, bottom: 4, right: 8)
+        tools.translatesAutoresizingMaskIntoConstraints = false
+        tools.isHidden = true
+        content.addSubview(tools)
         NSLayoutConstraint.activate([
+            tools.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            tools.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            tools.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+            tools.heightAnchor.constraint(equalToConstant: 30),
             playerView.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             playerView.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             playerView.topAnchor.constraint(equalTo: content.topAnchor),
-            playerView.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+            playerView.bottomAnchor.constraint(equalTo: tools.topAnchor),
             message.centerXAnchor.constraint(equalTo: content.centerXAnchor),
             message.centerYAnchor.constraint(equalTo: content.centerYAnchor),
             message.widthAnchor.constraint(lessThanOrEqualTo: content.widthAnchor, constant: -40),
@@ -76,6 +107,9 @@ final class MediaViewerController: NSWindowController, NSWindowDelegate {
         player?.pause()
         window?.title = "\(item.name) — \(newIndex + 1) / \(items.count)"
         message.isHidden = true
+        currentURL = nil
+        tools.isHidden = true
+        status.stringValue = ""
         onIndexChange?(item.name)
         item.fetch { [weak self] url in
             DispatchQueue.main.async {
@@ -100,6 +134,11 @@ final class MediaViewerController: NSWindowController, NSWindowDelegate {
             guard playable else { return self.fail(name) }
             let player = AVPlayer(playerItem: AVPlayerItem(asset: asset))
             self.playerView.player = player
+            // Sound files have no pictures to take.
+            if size != nil {
+                self.currentURL = url
+                self.tools.isHidden = false
+            }
             if let size, !self.sizedOnce { self.fit(size) }
             player.play()
         }
@@ -155,6 +194,7 @@ final class MediaViewerController: NSWindowController, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         player?.pause()
         playerView.player = nil
+        exportTask?.cancel()
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
         onClosed?()

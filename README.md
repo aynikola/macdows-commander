@@ -1,6 +1,6 @@
 # Macdows Commander
 
-A native two-panel file manager for macOS, in the spirit of Windows Commander. Written in Swift and AppKit, keyboard first, with FTP, SSH, editors and an image tool built in.
+A native two-panel file manager for macOS, in the spirit of Windows Commander. Written in Swift and AppKit, keyboard first, with FTP, SSH, editors, document previews and a layered photo editor built in.
 
 **English** · [Türkçe](README.tr.md)
 
@@ -21,7 +21,8 @@ A native two-panel file manager for macOS, in the spirit of Windows Commander. W
 - Drag the bar between the panels to resize them; the app reopens in the folders you left
 - `F2` opens the same folder in the other panel, and the path box at the bottom takes a pasted path
 - `⌘1`, `⌘2` and `⌘3` sort by name, size and date; `⌘4` puts the newest on top with folders and files mixed
-- `F3` previews text, HTML, Markdown, images, PDF, video and sound
+- `F3` previews text, HTML, Markdown, images, PDF, video, sound, and Pages, Word, Excel and PowerPoint files
+- `⌘P` prints what you are looking at
 - Drag files in from Finder, or out to it
 - Search by name and content, browse zip and tar archives, keep favorite folders
 - `F11` opens the Mac's share menu, and `⌥F2` compares two files
@@ -44,19 +45,38 @@ Colors for HTML, CSS, JavaScript and PHP, with syntax errors shown on their line
 
 Write directly on the page in HTML or Markdown, with the source one key away. The toolbar shows the format at the cursor, tables gain and lose rows and columns, and pasted text keeps only what the toolbar can make: other tags, attributes and scripts are removed.
 
+**Save As** converts the document: HTML, Markdown, PDF, Word (.docx) or Pages. PDF, Word and Pages are copies; the document you are writing stays as it is. Saving to Pages needs the Pages app, and macOS asks once for permission to control it. `⌘P` prints.
+
 | | |
 |---|---|
 | ![Writing editor](docs/images/writer.jpg) | ![Colored boxes in the writing editor](docs/images/writer-boxes.jpg) |
 
 ### Viewer and image tool (F3)
 
-Pictures open at their real size. Crop, change the image or canvas size, rotate, flip, and add text with a color and a shadow. Save as PNG, JPG or WebP. PDF pages open too, and can be saved as images. HTML and Markdown files show as pages or as source; scripts in them don't run.
+Pictures open at their real size, including PSD and HEIC. Crop, change the image or canvas size, rotate, flip, and add text with a color and a shadow. Save As converts to PNG, JPG, WebP or GIF. PDF pages open too, and can be saved as images. HTML and Markdown files show as pages or as source; scripts in them don't run.
 
 | | |
 |---|---|
 | ![Adding text with a shadow](docs/images/image-text.jpg) | ![Cropping a picture](docs/images/image-crop.jpg) |
 
 ![Markdown shown as a page](docs/images/markdown-preview.jpg)
+
+### Macdows Photo Magic
+
+The **✨ Macdows Photo Magic** button on a picture preview opens a layered editor:
+
+- Layers you can hide, reorder, fade, move and resize; put a transparent PNG on top of a photo
+- Cut out the subject from its background (macOS 14 or newer)
+- Crop freely or to a ratio (1:1, 4:3, 3:2, 16:9, 9:16…), and resize
+- Text with any font and color, an outline and a shadow
+- Eraser, brush, magic eraser, rectangle, ellipse and lasso selections, color picker
+- Export as PNG, JPG, WebP or GIF, or print
+
+### Documents and video
+
+`F3` opens Pages, Word, Excel, PowerPoint, Numbers, Keynote and OpenDocument files through the Mac's Quick Look. Word documents print from the viewer; spreadsheets, slides and Pages documents print from their own app.
+
+Under a video, make a looping **GIF** from the second you choose, take a **screenshot** of the moment, or write **a picture every second** into a folder.
 
 ### AI help (F12, and in Write)
 
@@ -86,6 +106,8 @@ Default dark, Light, Cream and Windows Commander, from the View menu, with a cho
 Press `⌥F1` in the app for every shortcut and the manual, in English or Turkish.
 
 ## Download
+
+The download is version 1.3. Photo Magic, the document previews, printing, the new Save As formats and the video tools came after it: build from source to get them until the next release.
 
 [Download the DMG](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.3.dmg), open it and drag **Macdows Commander** onto the **Applications** folder next to it. It runs on Apple Silicon and Intel Macs with macOS 13 or newer. A zip of the app is also on the [Releases](https://github.com/aynikola/macdows-commander/releases/latest) page.
 

@@ -509,6 +509,30 @@ final class MainWindowTests: XCTestCase {
         XCTAssertNil(controller.sidePaneTitle, "the same key again closes it")
     }
 
+    func testPreviewingABigPictureLeavesTheWindowAndPanelsTheSameSize() throws {
+        let image = NSImage(size: NSSize(width: 3000, height: 2200), flipped: false) { rect in NSColor.blue.setFill(); rect.fill(); return true }
+        let tiff = try XCTUnwrap(image.tiffRepresentation)
+        try XCTUnwrap(NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:])).write(to: root.appendingPathComponent("buyuk.png"))
+        try "kisa".write(to: root.appendingPathComponent("not.txt"), atomically: true, encoding: .utf8)
+        let panel = controller.left
+        controller.activate(panel)
+        var done = false
+        panel.load(path: root.path, select: "not.txt") { _ in done = true }
+        spin("loaded") { done }
+        let window = try XCTUnwrap(controller.window)
+        window.layoutIfNeeded()
+        let size = window.frame.size
+        let widths = [controller.left.view.frame.width, controller.right.view.frame.width]
+        panel.table.keyDown(with: key(99, flags: .option))
+        for name in ["buyuk.png", "not.txt", "buyuk.png"] {
+            panel.select(name: name)
+            spin("\(name) shown") { controller.sidePreview?.kind == (name.hasSuffix("png") ? .image : .text) }
+            window.layoutIfNeeded()
+            XCTAssertEqual(window.frame.size, size, "the window keeps its size with \(name)")
+            XCTAssertEqual([controller.left.view.frame.width, controller.right.view.frame.width], widths, "the panels keep their width with \(name)")
+        }
+    }
+
     func testGitButtonsAreListedAndChangesWaitForEnter() {
         let commands = Dictionary(uniqueKeysWithValues: TerminalPane.gitCommands.map { ($0.title, $0) })
         for title in ["status", "diff", "log", "branch"] { XCTAssertEqual(commands[title]?.run, true, title) }

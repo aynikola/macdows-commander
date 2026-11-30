@@ -108,6 +108,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         fileMenu.addItem(item(t("menu.search", []), #selector(MainWindowController.showSearch(_:)), "f"))
         fileMenu.addItem(item(t("menu.share", []), #selector(MainWindowController.shareClicked(_:)), String(UnicodeScalar(NSF11FunctionKey)!), []))
         fileMenu.addItem(.separator())
+        fileMenu.addItem(item(t("menu.print", []), Selector(("printCurrent:")), "p"))
         fileMenu.addItem(item(t("menu.close", []), #selector(NSWindow.performClose(_:)), "w"))
 
         // Text fields in the site manager need these for copy and paste.

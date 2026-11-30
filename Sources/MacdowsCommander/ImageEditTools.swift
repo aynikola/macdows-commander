@@ -478,7 +478,7 @@ extension ImageViewerController {
 
     private func askWhereToSave() {
         guard let window else { return }
-        let formats: [(ImageFormat, String)] = [(.png, "PNG"), (.jpeg, "JPG"), (.webp, "WebP"), (.webpLossless, L10n.t("image.webpLossless"))]
+        let formats: [(ImageFormat, String)] = [(.png, "PNG"), (.jpeg, "JPG"), (.webp, "WebP"), (.webpLossless, L10n.t("image.webpLossless")), (.gif, "GIF")]
         let popup = NSPopUpButton(frame: .zero, pullsDown: false)
         formats.forEach { popup.addItem(withTitle: $0.1) }
         let quality = NSSlider(value: 90, minValue: 10, maxValue: 100, target: nil, action: nil)

@@ -5,13 +5,14 @@ import ImageIO
 import libwebp
 
 public enum ImageFormat: String, CaseIterable {
-    case png, jpeg, webp, webpLossless
+    case png, jpeg, webp, webpLossless, gif
 
     public var fileExtension: String {
         switch self {
         case .png: return "png"
         case .jpeg: return "jpg"
         case .webp, .webpLossless: return "webp"
+        case .gif: return "gif"
         }
     }
 
@@ -31,6 +32,9 @@ public struct TextBlock {
     public var shadowBlur: CGFloat = 8
     public var shadowX: CGFloat = 3
     public var shadowY: CGFloat = 3
+    /// A line around the letters, in pixels outward from their edge. Zero draws none.
+    public var outlineWidth: CGFloat = 0
+    public var outlineColor = CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 1)
 
     public init(text: String, fontName: String, fontSize: CGFloat, color: CGColor, x: CGFloat, y: CGFloat) {
         self.text = text
@@ -178,9 +182,14 @@ public enum ImageOps {
 
     // MARK: Text
 
-    private static func lines(of block: TextBlock) -> (lines: [CTLine], ascent: CGFloat, lineHeight: CGFloat) {
+    private static func lines(of block: TextBlock, outline: Bool = false) -> (lines: [CTLine], ascent: CGFloat, lineHeight: CGFloat) {
         let font = CTFontCreateWithName(block.fontName as CFString, block.fontSize, nil)
-        let attributes: [CFString: Any] = [kCTFontAttributeName: font, kCTForegroundColorAttributeName: block.color]
+        var attributes: [CFString: Any] = [kCTFontAttributeName: font, kCTForegroundColorAttributeName: block.color]
+        if outline {
+            // A positive width strokes only; it is a percentage of the font size and half of it lies inside the letter.
+            attributes[kCTStrokeWidthAttributeName] = block.outlineWidth * 200 / max(1, block.fontSize)
+            attributes[kCTStrokeColorAttributeName] = block.outlineColor
+        }
         let lines = block.text.split(separator: "\n", omittingEmptySubsequences: false).map { part in
             CTLineCreateWithAttributedString(CFAttributedStringCreate(nil, String(part) as CFString, attributes as CFDictionary))
         }
@@ -204,10 +213,19 @@ public enum ImageOps {
         if block.hasShadow {
             context.setShadow(offset: CGSize(width: block.shadowX * deviceScale, height: -block.shadowY * deviceScale), blur: block.shadowBlur * deviceScale, color: block.shadowColor)
         }
-        for (number, line) in measured.lines.enumerated() {
-            context.textPosition = CGPoint(x: block.x, y: canvasHeight - block.y - measured.ascent - measured.lineHeight * CGFloat(number))
-            CTLineDraw(line, context)
+        func put(_ lines: [CTLine]) {
+            for (number, line) in lines.enumerated() {
+                context.textPosition = CGPoint(x: block.x, y: canvasHeight - block.y - measured.ascent - measured.lineHeight * CGFloat(number))
+                CTLineDraw(line, context)
+            }
         }
+        guard block.outlineWidth > 0 else { return put(measured.lines) }
+        // One layer, so the letters and their outline cast a single shadow.
+        context.setLineJoin(.round)
+        context.beginTransparencyLayer(auxiliaryInfo: nil)
+        put(lines(of: block, outline: true).lines)
+        put(measured.lines)
+        context.endTransparencyLayer()
     }
 
     public static func drawing(_ block: TextBlock, on image: CGImage) -> CGImage? {
@@ -232,6 +250,7 @@ public enum ImageOps {
             return imageIOData(flat, type: "public.jpeg", options: [kCGImageDestinationLossyCompressionQuality: quality])
         case .webp: return webPData(image, quality: quality, lossless: false)
         case .webpLossless: return webPData(image, quality: 1, lossless: true)
+        case .gif: return imageIOData(image, type: "com.compuserve.gif", options: [:])
         }
     }
 

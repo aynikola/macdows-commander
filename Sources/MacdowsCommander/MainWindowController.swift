@@ -1452,6 +1452,8 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
         guard let entry = panel.cursorEntry, !entry.isDirectory else { return }
         if isImage(entry.name) {
             showImages(start: entry, in: panel)
+        } else if DocumentPreviewController.isDocument(entry.name) {
+            showDocument(start: entry, in: panel)
         } else if MediaViewerController.isMedia(entry.name) {
             showMedia(start: entry, in: panel)
         } else {
@@ -1490,6 +1492,22 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
             }
         }
         let viewer = MediaViewerController(items: items, start: index)
+        viewer.onSaved = { [weak self] in self?.refreshPanels(nil) }
+        viewer.onIndexChange = { [weak panel] name in panel?.select(name: name) }
+        track(viewer) { viewer.onClosed = $0 }
+    }
+
+    private func showDocument(start entry: FileEntry, in panel: PanelController) {
+        let documents = panel.rows.filter { !$0.isDirectory && DocumentPreviewController.isDocument($0.name) }
+        guard let index = documents.firstIndex(where: { $0.name == entry.name }) else { return }
+        let items = documents.map { file in
+            ViewerItem(name: file.name, size: file.size, localFolder: panel.source.isRemote ? nil : panel.path) { [weak self, weak panel] done in
+                guard let self, let panel else { done(nil); return }
+                if panel.source.isRemote { self.showToast(L10n.t("status.downloading", file.name)) }
+                self.localCopy(of: file, in: panel, completion: done)
+            }
+        }
+        let viewer = DocumentPreviewController(items: items, start: index)
         viewer.onIndexChange = { [weak panel] name in panel?.select(name: name) }
         track(viewer) { viewer.onClosed = $0 }
     }
@@ -2701,6 +2719,8 @@ extension MainWindowController {
                         if let decoded { self.previewContent?.show(image: decoded.image) } else { self.previewContent?.show(message: L10n.t("preview.none", entry.name)) }
                     }
                 }
+            } else if DocumentPreviewController.isDocument(entry.name) {
+                content.show(document: url)
             } else if MediaViewerController.isMedia(entry.name) {
                 content.show(media: url)
             } else {

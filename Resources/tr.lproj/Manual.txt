@@ -77,6 +77,33 @@ S | Atla
 K | Tümünü atla
 Esc | Aktarımı iptal et
 
+## Belgeler (Pages, Word, Excel, PowerPoint)
+F3 | pages, docx, xlsx, pptx, numbers, key ve benzerlerini önizler; ⌥F3 yan panelde gösterir
+◀ ▶ veya Sol / Sağ | Klasördeki önceki / sonraki belge
+⌘P | Word belgeleri buradan yazdırılır; diğerleri kendi uygulamasından
+
+## Yazdırma ve dönüştürme
+⌘P veya 🖨 | Resim, PDF, metin, sayfa ve Write belgesini yazdırır
+Write'ta Farklı Kaydet | HTML, Markdown, PDF, Word (.docx) veya Pages. Pages için Pages uygulaması gerekir; ilk seferde macOS izin sorar
+Resimde Farklı Kaydet | jpg, png, webp, gif, psd, pdf, heic dosyalarını PNG, JPG, WebP veya GIF olarak kaydeder
+Videoda GIF… | Seçtiğiniz saniyeden başlayan, döngülü GIF
+Videoda Ekran görüntüsü | Durduğunuz anın PNG'si
+Videoda Her saniyeden bir görüntü | Videonun yanında bir klasöre PNG'ler. Sunucudaki videolar için sonuçlar İndirilenler'e yazılır
+
+## Macdows Photo Magic (resim önizlemesinde ✨ düğmesi)
+V | Taşı: katmanı sürükleyin, köşesinden boyutlandırın, ok tuşlarıyla kaydırın (Shift ile 10 piksel)
+E / B | Silgi / fırça; [ ve ] fırça boyu
+W | Sihirli silgi: tıkladığınız renk alanını siler, tolerans ayarlanır
+M / O / L | Dikdörtgen, elips, kement seçimi; ⌫ seçileni siler. Yalnız seçileni tutabilir veya yeni katmana kopyalayabilirsiniz
+C | Kırp: serbest veya oranlı, Enter uygular
+I | Renk seç: renk fırçaya ve yazıya geçer, kodu panoya kopyalanır
+Dekupe et | Seçili katmanın arka planını siler (macOS 14 ve üstü)
++ Resim | Şeffaf PNG'yi fotoğrafın üstüne koyup yerleştirin
++ Yazı | Yazı tipi, boyut, renk, kontur ve gölge sağdaki panelde
+Katmanlar | Göz kutusu gizler; ▲ ▼ sıralar; opaklık ayarlanır
+⌘Z / ⌘⇧Z | Geri al / yinele
+⌘S | PNG, JPG, WebP veya GIF olarak dışa aktar (katmanlar tek resme birleşir)
+
 ## F3 önizleme (resim)
 Sağ, Aşağı, Boşluk, Page Down | Sonraki resim
 Sol, Yukarı, Backspace, Page Up | Önceki resim
@@ -88,7 +115,9 @@ K | Tuval boyutu
 [ / ] | Sola / sağa döndür
 T | Resme yazı: renk, yazı tipi, gölge; resimde sürükleyerek taşınır
 ⌘Z / ⌘⇧Z | Geri al / yinele
-⌘S | Farklı kaydet: PNG, JPG, WebP
+⌘S | Farklı kaydet: PNG, JPG, WebP, GIF
+⌘P | Yazdır
+✨ Macdows Photo Magic | Katmanlı editörde aç
 F4 | Editörde aç
 Esc veya F3 | Kapat
 
@@ -180,7 +209,12 @@ F10 imlecin üstündeki HTML veya Markdown dosyasını okunacağı haliyle açar
 ⌘1 ⌘2 ⌘3 ⌘0 | Başlık 1, 2, 3, düz paragraf
 ⌘K | Bağlantı
 ⌘S | Kaydet
+⌘⇧S | Farklı kaydet: HTML, Markdown, PDF, Word veya Pages
+⌘P | Yazdır
 Yalnızca sayfanın içeriği değişir, çevresi olduğu gibi kalır; içeriğin HTML'i kaydederken biraz düzenlenebilir. Yapıştırılan metnin yapısı kalır, stili atılır. Sayfadaki betikler çalışmaz. İçinde PHP olan dosyalar F4 ile açılır.
+
+## Fotoğraf düzenleme
+Bir resmi F3 ile açıp ✨ Macdows Photo Magic'e basın. Fotoğrafın üstüne logo ya da başka resim koymak için + Resim'i kullanın, Taşı aracıyla sürükleyip köşesinden boyutlandırın. Arka planı silmek için katmanı seçip Dekupe et'e basın; sonuç düzgün değilse sihirli silgi, kement veya silgiyle tamamlayın. Bitince Dışa aktar ile kaydedin; şeffaflık PNG ve WebP'de korunur. Asıl dosyanız siz üzerine kaydetmedikçe değişmez.
 
 ## Terminal
 F9 alttaki terminali etkin klasörde açar. Panel bir SSH sunucusundaysa terminal o sunucuya bağlanır. FTP'de kabuk olmadığı için terminal açılmaz.

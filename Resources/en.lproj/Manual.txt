@@ -77,6 +77,33 @@ S | Skip
 K | Skip all
 Esc | Cancel the transfer
 
+## Documents (Pages, Word, Excel, PowerPoint)
+F3 | Previews pages, docx, xlsx, pptx, numbers, key and their relatives; ⌥F3 shows them in the side pane
+◀ ▶ or Left / Right | Previous / next document in the folder
+⌘P | Word documents print from here; the others from their own app
+
+## Printing and converting
+⌘P or 🖨 | Prints a picture, PDF, text, page or Write document
+Save As in Write | HTML, Markdown, PDF, Word (.docx) or Pages. Pages needs the Pages app, and macOS asks for permission the first time
+Save As on a picture | Saves jpg, png, webp, gif, psd, pdf and heic as PNG, JPG, WebP or GIF
+GIF… on a video | A looping GIF from the second you choose
+Screenshot on a video | A PNG of the moment you are at
+A picture every second | PNGs in a folder next to the video. For a video on a server the results go to Downloads
+
+## Macdows Photo Magic (the ✨ button on a picture preview)
+V | Move: drag a layer, resize it by a corner, nudge it with the arrows (10 pixels with Shift)
+E / B | Eraser / brush; [ and ] change its size
+W | Magic eraser: removes the area of the color you click, with a tolerance
+M / O / L | Rectangle, ellipse, lasso selection; ⌫ deletes it. You can also keep only the selection or copy it to a new layer
+C | Crop: free or to a ratio, Enter applies
+I | Pick a color: it goes to the brush and the text, and its code to the clipboard
+Cut out | Removes the background of the selected layer (macOS 14 and newer)
++ Picture | Put a transparent PNG on top of a photo and place it
++ Text | Font, size, color, outline and shadow in the right panel
+Layers | The box hides one; ▲ ▼ reorder; opacity
+⌘Z / ⌘⇧Z | Undo / redo
+⌘S | Export as PNG, JPG, WebP or GIF (layers are merged)
+
 ## F3 preview (images)
 Right, Down, Space, Page Down | Next image
 Left, Up, Backspace, Page Up | Previous image
@@ -88,7 +115,9 @@ K | Canvas size
 [ / ] | Rotate left / right
 T | Text on the picture: color, font, shadow; drag it to move it
 ⌘Z / ⌘⇧Z | Undo / redo
-⌘S | Save as PNG, JPG or WebP
+⌘S | Save as PNG, JPG, WebP or GIF
+⌘P | Print
+✨ Macdows Photo Magic | Open in the layered editor
 F4 | Open in the editor
 Esc or F3 | Close
 
@@ -180,7 +209,12 @@ F10 opens the HTML or Markdown file under the cursor as you'd read it, or starts
 ⌘1 ⌘2 ⌘3 ⌘0 | Heading 1, 2, 3, plain paragraph
 ⌘K | Link
 ⌘S | Save
+⌘⇧S | Save As: HTML, Markdown, PDF, Word or Pages
+⌘P | Print
 Only the page's content changes. Everything around it stays as it was, though the content's HTML may be tidied on save. Pasted text keeps its structure and drops its styling. Scripts in the page don't run. Files with PHP stay with F4.
+
+## Editing photos
+Open a picture with F3 and press ✨ Macdows Photo Magic. To put a logo or another picture on a photo use + Picture, then drag it with the Move tool and resize it by a corner. To remove a background select the layer and press Cut out; if the result isn't clean, finish with the magic eraser, the lasso or the eraser. Save with Export; transparency is kept in PNG and WebP. Your original file only changes if you save over it.
 
 ## Terminal
 F9 opens the bottom terminal in the active folder. When the panel is on an SSH server, the terminal connects to that server. FTP has no shell, so no terminal opens there.
