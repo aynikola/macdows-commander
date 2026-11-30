@@ -2,8 +2,8 @@
 # Builds "build/Macdows Commander.app" for both Apple Silicon and Intel Macs.
 set -euo pipefail
 
-VERSION="1.3"
-BUILD="5"
+VERSION="1.4"
+BUILD="6"
 
 cd "$(dirname "$0")/.."
 # Each architecture builds on its own, then lipo joins them into one program.
@@ -46,7 +46,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
     <key>CFBundleLocalizations</key><array><string>en</string><string>tr</string></array>
     <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>NSHighResolutionCapable</key><true/>
-    <key>NSAppleEventsUsageDescription</key><string>Opens the Finder Get Info window for a file.</string>
+    <key>NSAppleEventsUsageDescription</key><string>Opens the Finder Get Info window for a file, and saves documents through Pages.</string>
 </dict>
 </plist>
 EOF
