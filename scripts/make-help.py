@@ -163,6 +163,8 @@ figure.clip figcaption {{ color:var(--muted); font-size:13px; margin-top:6px; }}
 #none {{ color:var(--muted); padding:40px 0; }}
 mark {{ background:#ffd54a; color:#000; border-radius:3px; }}
 @media (max-width: 820px) {{
+  header {{ flex-wrap:wrap; padding:10px 16px; }}
+  header input {{ order:3; flex-basis:100%; max-width:none; }}
   .layout {{ grid-template-columns:1fr; }}
   nav {{ display:none; }}
   main {{ padding:8px 16px 60px; }}
