@@ -4,7 +4,7 @@ A native two-panel file manager for macOS, in the spirit of Windows Commander. W
 
 **English** · [Türkçe](README.tr.md)
 
-**[⬇ Download for Mac (DMG, 5.5 MB)](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.4.dmg)** · macOS 13+, Apple Silicon and Intel · [all releases](https://github.com/aynikola/macdows-commander/releases)
+**[⬇ Download for Mac (DMG, 5.9 MB)](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.5.dmg)** · macOS 13+, Apple Silicon and Intel · [all releases](https://github.com/aynikola/macdows-commander/releases)
 
 ![Macdows Commander: file panels, terminal, code editor and image tool](docs/images/hero.jpg)
 
@@ -28,6 +28,15 @@ A native two-panel file manager for macOS, in the spirit of Windows Commander. W
 - `F11` opens the Mac's share menu, and `⌥F2` compares two files
 - `Ctrl+Q` shows size and info in the other panel and follows the cursor; `⌥F3` previews the file under the cursor there as you arrow through the list
 - `F12` opens an AI chat in the other panel; `Shift+F12` shows the folder in Finder
+
+### Windows Commander commands
+
+- **Multi-rename** (`Ctrl+M`): masks such as `photo_[C]_[Y]-[M]-[D]`, find and replace (regular expressions too) and letter case, with the new names shown as you type
+- **Synchronize folders** (`Ctrl+Shift+S`): compares the folders of the two panels, here or on a server, and copies what is missing or newer; nothing is deleted
+- **Mark by mask** with `Num +`, unmark with `Num -`, invert with `Num *`; copy the marked names or full paths with `Ctrl+C` and `Ctrl+Shift+C`
+- **Folder tabs** in each panel: `Ctrl+T`, `Ctrl+W`, `Ctrl+Tab`
+- **Change attributes**: permissions (also on FTP and SSH) and file dates
+- **Split** a big file into numbered parts with a `.crc` file, and **join** them again with the CRC checked
 
 ### Servers
 
@@ -107,7 +116,7 @@ Press `⌥F1` in the app for every shortcut and the manual, in English or Turkis
 
 ## Download
 
-[Download the DMG](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.4.dmg), open it and drag **Macdows Commander** onto the **Applications** folder next to it. It runs on Apple Silicon and Intel Macs with macOS 13 or newer. A zip of the app is also on the [Releases](https://github.com/aynikola/macdows-commander/releases/latest) page.
+[Download the DMG](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.5.dmg), open it and drag **Macdows Commander** onto the **Applications** folder next to it. It runs on Apple Silicon and Intel Macs with macOS 13 or newer. A zip of the app is also on the [Releases](https://github.com/aynikola/macdows-commander/releases/latest) page.
 
 The app isn't signed by an Apple developer account yet, so macOS asks once before opening it:
 

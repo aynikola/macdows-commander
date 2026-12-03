@@ -1570,7 +1570,9 @@ extension RichEditorController {
         aiTask = Task { @MainActor [weak self] in
             var answer = ""
             do {
-                for try await piece in AIClient(config: config).stream(messages) { answer += piece }
+                for try await piece in AIFallback.stream(messages, config: config, switched: { [weak self] note, _ in
+                    self?.setAIBusy(true, text: note)
+                }) { answer += piece }
             } catch {
                 guard let self else { return }
                 self.setAIBusy(false)

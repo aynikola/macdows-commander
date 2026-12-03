@@ -7,6 +7,13 @@ public enum Markdown {
         return blocks(normalized.components(separatedBy: "\n"))
     }
 
+    /// For text from elsewhere, such as an AI's answer: HTML in it is shown as written, and pictures become links so nothing is fetched.
+    public static func safeHTML(_ text: String) -> String {
+        $trusted.withValue(false) { html(text.replacingOccurrences(of: "\u{E000}", with: "").replacingOccurrences(of: "\u{E001}", with: "")) }
+    }
+
+    @TaskLocal private static var trusted = true
+
     /// A settings block at the very top, between --- lines, kept apart from the text.
     public static func splitFrontMatter(_ text: String) -> (front: String, body: String) {
         guard text.hasPrefix("---\n") || text.hasPrefix("---\r\n") else { return ("", text) }
@@ -61,7 +68,7 @@ public enum Markdown {
     }
 
     private static func startsBlock(_ line: String) -> Bool {
-        matches(heading, line) || matches(rule, line) || matches(fence, line) || matches(quote, line) || listMarker(line) != nil || matches(htmlBlock, line)
+        matches(heading, line) || matches(rule, line) || matches(fence, line) || matches(quote, line) || listMarker(line) != nil || (trusted && matches(htmlBlock, line))
     }
 
     private static func blocks(_ lines: [String]) -> String {
@@ -116,7 +123,7 @@ public enum Markdown {
                 }
                 while code.last.map(isBlank) == true { code.removeLast() }
                 output += "<pre><code>\(escape(code.joined(separator: "\n")))\n</code></pre>\n"
-            } else if matches(htmlBlock, line) {
+            } else if trusted, matches(htmlBlock, line) {
                 // Pages opened by the viewer never run scripts, so HTML in Markdown is safe to show as it is.
                 while i < lines.count, !isBlank(lines[i]) {
                     output += lines[i] + "\n"
@@ -323,14 +330,17 @@ public enum Markdown {
         line = replace(autolink, in: line) { keep("<a href=\"\(safeURL($0[1]))\">\(escape($0[1]))</a>") }
         line = replace(image, in: line) { parts in
             let title = parts[3].isEmpty ? "" : " title=\"\(escape(parts[3]))\""
+            guard trusted else { return keep("<a href=\"\(safeURL(parts[2]))\" title=\"\(safeURL(parts[2]))\">\(escape(parts[1].isEmpty ? parts[2] : parts[1]))</a>") }
             return keep("<img src=\"\(safeURL(parts[2]))\" alt=\"\(escape(parts[1]))\"\(title)>")
         }
         line = replace(link, in: line) { parts in
-            let title = parts[3].isEmpty ? "" : " title=\"\(escape(parts[3]))\""
+            // In text from elsewhere the words of a link can say anything, so hovering shows where it really goes.
+            let tip = trusted ? parts[3] : parts[2]
+            let title = tip.isEmpty ? "" : " title=\"\(escape(tip))\""
             let opening = keep("<a href=\"\(safeURL(parts[2]))\"\(title)>")
             return opening + parts[1] + keep("</a>")
         }
-        line = replace(rawHTML, in: line) { keep($0[0]) }
+        if trusted { line = replace(rawHTML, in: line) { keep($0[0]) } }
         line = replace(bareURL, in: line) { parts in
             var url = parts[0]
             var tail = ""

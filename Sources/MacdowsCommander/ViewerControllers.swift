@@ -1,5 +1,6 @@
 import AppKit
 import ImageIO
+import PDFKit
 import MacdowsCore
 import WebKit
 
@@ -89,6 +90,8 @@ final class ImageViewerController: NSWindowController, NSWindowDelegate, NSTextF
     private let thumbSlots = DispatchSemaphore(value: 4)
 
     private let scroll = NSScrollView()
+    /// A PDF is read here, with text you can select and copy; an edit switches to the picture of its page.
+    private let reader = PDFView()
     let imageView = NSImageView()
     let overlay = ImageOverlayView()
     /// Set once the picture is being edited: it holds the full picture and the undo steps.
@@ -197,8 +200,15 @@ final class ImageViewerController: NSWindowController, NSWindowDelegate, NSTextF
         bars.orientation = .vertical
         bars.spacing = 0
         bars.translatesAutoresizingMaskIntoConstraints = false
+        reader.autoScales = true
+        reader.displayMode = .singlePageContinuous
+        reader.backgroundColor = NSColor(white: 0.12, alpha: 1)
+        reader.isHidden = true
+        reader.translatesAutoresizingMaskIntoConstraints = false
+        NotificationCenter.default.addObserver(self, selector: #selector(readerPageChanged), name: .PDFViewPageChanged, object: reader)
         content.addSubview(toolbar)
         content.addSubview(scroll)
+        content.addSubview(reader)
         content.addSubview(bars)
         content.addSubview(strip)
         NSLayoutConstraint.activate([
@@ -209,6 +219,10 @@ final class ImageViewerController: NSWindowController, NSWindowDelegate, NSTextF
             scroll.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             scroll.bottomAnchor.constraint(equalTo: bars.topAnchor),
+            reader.topAnchor.constraint(equalTo: scroll.topAnchor),
+            reader.bottomAnchor.constraint(equalTo: scroll.bottomAnchor),
+            reader.leadingAnchor.constraint(equalTo: scroll.leadingAnchor),
+            reader.trailingAnchor.constraint(equalTo: scroll.trailingAnchor),
             bars.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             bars.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             bars.bottomAnchor.constraint(equalTo: strip.topAnchor),
@@ -396,6 +410,37 @@ final class ImageViewerController: NSWindowController, NSWindowDelegate, NSTextF
         }
         loadThumbs(around: index)
         updatePDFControls(item)
+        openReader(item)
+    }
+
+    var isReading: Bool { !reader.isHidden }
+
+    private func openReader(_ item: ViewerItem) {
+        guard (item.name as NSString).pathExtension.lowercased() == "pdf" else { return setReading(false) }
+        let current = generation, page = pdfPage
+        item.fetch { [weak self] url in
+            guard let self, let url, current == self.generation, self.session == nil else { return }
+            if self.reader.document?.documentURL != url { self.reader.document = PDFDocument(url: url) }
+            // A locked or damaged PDF is still shown as a picture.
+            guard let document = self.reader.document, !document.isLocked, let target = document.page(at: page) else { return self.setReading(false) }
+            if self.reader.currentPage != target { self.reader.go(to: target) }
+            self.setReading(true)
+        }
+    }
+
+    func setReading(_ on: Bool) {
+        let changed = isReading != on
+        reader.isHidden = !on
+        scroll.isHidden = on
+        guard changed else { return }
+        if on { window?.makeFirstResponder(reader) } else { reader.clearSelection() }
+    }
+
+    @objc private func readerPageChanged() {
+        guard isReading, let document = reader.document, let page = reader.currentPage else { return }
+        pdfPage = document.index(for: page)
+        if pdfPageCount == 0 { pdfPageCount = document.pageCount }
+        pdfLabel.stringValue = "\(pdfPage + 1) / \(pdfPageCount)"
     }
 
     private func updatePDFControls(_ item: ViewerItem) {
@@ -591,9 +636,9 @@ final class ImageViewerController: NSWindowController, NSWindowDelegate, NSTextF
         case 119: navigate(to: items.count - 1)
         default:
             switch letter {
-            case "+", "=": setZoom(zoom * 1.25)
-            case "-": setZoom(zoom / 1.25)
-            case "0": setZoom(1)
+            case "+", "=": isReading ? reader.zoomIn(nil) : setZoom(zoom * 1.25)
+            case "-": isReading ? reader.zoomOut(nil) : setZoom(zoom / 1.25)
+            case "0": if isReading { reader.autoScales = true } else { setZoom(1) }
             case "c": cropClicked()
             case "r": resizeClicked()
             case "k": canvasClicked()

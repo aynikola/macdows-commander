@@ -2,8 +2,8 @@
 # Builds "build/Macdows Commander.app" for both Apple Silicon and Intel Macs.
 set -euo pipefail
 
-VERSION="1.4"
-BUILD="6"
+VERSION="1.5"
+BUILD="7"
 
 cd "$(dirname "$0")/.."
 # Each architecture builds on its own, then lipo joins them into one program.

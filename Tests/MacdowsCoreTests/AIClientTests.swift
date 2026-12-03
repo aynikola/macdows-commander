@@ -8,6 +8,7 @@ private final class StubProtocol: URLProtocol {
     nonisolated(unsafe) static var lastRequest: URLRequest?
     /// Requests for these models answer 404.
     nonisolated(unsafe) static var failing = Set<String>()
+    nonisolated(unsafe) static var failureBody: Data?
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -26,10 +27,11 @@ private final class StubProtocol: URLProtocol {
         }
         Self.lastRequest = seen
         var status = Self.status
-        if let body = seen.httpBody, let json = try? JSONSerialization.jsonObject(with: body) as? [String: Any], let model = json["model"] as? String, Self.failing.contains(model) { status = 404 }
+        var answer = Self.body
+        if let body = seen.httpBody, let json = try? JSONSerialization.jsonObject(with: body) as? [String: Any], let model = json["model"] as? String, Self.failing.contains(model) { status = 404; answer = Self.failureBody ?? Self.body }
         let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: ["Content-Type": "text/event-stream"])!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-        client?.urlProtocol(self, didLoad: Self.body)
+        client?.urlProtocol(self, didLoad: answer)
         client?.urlProtocolDidFinishLoading(self)
     }
     override func stopLoading() {}
@@ -183,6 +185,68 @@ final class AIClientTests: XCTestCase {
         XCTAssertNil(AIProviders.preferred(from: []))
     }
 
+    func testAModelTheUserNamedStaysInTheMenu() {
+        let config = AIConfig(providerID: "groq", baseURL: "x", model: "openai/gpt-oss-120b", apiKey: "k")
+        let choices = AIProviders.choices(for: config, fetched: [], working: ["a", "b", "c", "d"], own: ["qwen/qwen3.8-27b"])
+        XCTAssertEqual(choices, ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "a", "b"])
+    }
+
+    func testAMissingModelIsRecognised() {
+        func reason(_ status: Int, _ text: String) -> AIError.Reason { AIError.reason(status: status, body: Data(text.utf8)) }
+        XCTAssertEqual(reason(404, #"{"error":{"message":"The model `x` does not exist","code":"model_not_found"}}"#), .modelGone)
+        XCTAssertEqual(reason(400, #"{"error":{"message":"The model x has been decommissioned","code":"model_decommissioned"}}"#), .modelGone)
+        XCTAssertEqual(reason(429, "{}"), .limit)
+        XCTAssertEqual(reason(401, #"{"error":"invalid model key"}"#), .other)
+        XCTAssertEqual(reason(400, #"{"error":{"message":"messages is required for this model"}}"#), .other)
+        XCTAssertEqual(reason(404, "Not Found"), .other, "a wrong address is not a missing model")
+    }
+
+    func testAnotherModelAnswersWhenOneIsGone() async throws {
+        StubProtocol.status = 200
+        StubProtocol.body = Data((#"data: {"choices":[{"delta":{"content":"ok"}}]}"# + "\n").utf8)
+        StubProtocol.failing = ["old"]
+        StubProtocol.failureBody = Data(#"{"error":{"message":"The model does not exist","code":"model_not_found"}}"#.utf8)
+        defer { StubProtocol.failing = []; StubProtocol.failureBody = nil }
+        let config = AIConfig(providerID: "custom", baseURL: "http://h/v1", model: "old", apiKey: "")
+        let switches = Switches()
+        var text = ""
+        for try await piece in AIClient.resilientStream([AIMessage(.user, "x")], config: config, fallbacks: ["new"], session: session(), switched: { failed, _, next in switches.add("\(failed)>\(next)") }) { text += piece }
+        XCTAssertEqual(text, "ok")
+        XCTAssertEqual(switches.all, ["old>new"])
+    }
+
+    func testFallbacksLeaveOutTheModelThatFailedAndUnlistedSuggestions() {
+        let config = AIConfig(providerID: "groq", baseURL: "x", model: "llama-3.3-70b-versatile", apiKey: "k")
+        XCTAssertEqual(AIProviders.fallbacks(for: config, working: ["llama-3.3-70b-versatile", "w"], fetched: ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"]),
+                       ["w", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"])
+    }
+
+    func testForgettingAModel() {
+        let suite = "ai-forget-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = AISettingsStore(defaults: defaults)
+        store.addOwnModel("a", for: "groq")
+        store.addOwnModel("b", for: "groq")
+        store.setWorkingModels(["a", "c"], for: "groq")
+        store.forget(model: "a", for: "groq")
+        XCTAssertEqual(store.ownModels(for: "groq"), ["b"])
+        XCTAssertEqual(store.workingModels(for: "groq"), ["c"])
+    }
+
+    func testThinkingIsLeftOutEvenWhenTheTagsComeInPieces() {
+        func run(_ pieces: [String]) -> String {
+            var filter = ThinkFilter()
+            var text = ""
+            for piece in pieces { text += filter.feed(piece) }
+            return text + filter.finish()
+        }
+        XCTAssertEqual(run(["<th", "ink>hm", "m</th", "ink>\n\n", "Hello"]), "Hello")
+        XCTAssertEqual(run(["<b>", "x</b>"]), "<b>x</b>")
+        XCTAssertEqual(run(["Use <think> tags"]), "Use <think> tags")
+        XCTAssertEqual(run(["<"]), "<")
+    }
+
     func testWorkingModelsAreRemembered() {
         let suite = "ai-working-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
@@ -244,6 +308,13 @@ final class AIClientTests: XCTestCase {
         XCTAssertEqual(store.load().baseURL, "http://h:1/v1")
         XCTAssertFalse(defaults.dictionaryRepresentation().values.contains { ($0 as? String) == "secret-key" })
     }
+}
+
+private final class Switches: @unchecked Sendable {
+    private let lock = NSLock()
+    private var values: [String] = []
+    func add(_ value: String) { lock.lock(); values.append(value); lock.unlock() }
+    var all: [String] { lock.lock(); defer { lock.unlock() }; return values }
 }
 
 private final class ProgressCounter: @unchecked Sendable {

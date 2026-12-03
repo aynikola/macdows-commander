@@ -45,12 +45,23 @@ public enum AIProviders {
     /// What the model box offers: the one in use, then the service's own list if it was fetched, then the suggestions.
     /// Models that were tried and answered come first and alone; failing that the service's own list, cleaned up;
     /// failing that the suggestions. The one in use is always shown so the menu never disagrees with the settings.
-    public static func choices(for config: AIConfig, fetched: [String], working: [String] = []) -> [String] {
+    public static func choices(for config: AIConfig, fetched: [String], working: [String] = [], own: [String] = []) -> [String] {
         let listed = AIClient.chatModels(fetched, provider: config.providerID)
         let base = !working.isEmpty ? working : (!listed.isEmpty ? top(listed) : config.provider.suggestedModels)
         var seen = Set<String>()
         // Four at most: a menu of dozens only hides the ones that work.
-        return Array(([config.model] + base).filter { !$0.isEmpty && seen.insert($0).inserted }.prefix(maxChoices))
+        // Models the user picked by name are always offered; the cap is for the ones the app suggests.
+        let mine = ([config.model] + own).filter { !$0.isEmpty && seen.insert($0).inserted }
+        return mine + base.filter { !$0.isEmpty && seen.insert($0).inserted }.prefix(max(0, maxChoices - mine.count))
+    }
+
+    /// What to try when `model` is gone: what answered before, then the best of the service's list, then the suggestions.
+    public static func fallbacks(for config: AIConfig, working: [String], fetched: [String], count: Int = 4) -> [String] {
+        var seen: Set<String> = [config.model]
+        let listed = AIClient.chatModels(fetched, provider: config.providerID)
+        // A suggestion the service no longer lists is not worth a request.
+        let suggested = config.provider.suggestedModels.filter { listed.isEmpty || listed.contains($0) }
+        return Array((working + suggested + ranked(listed)).filter { !$0.isEmpty && seen.insert($0).inserted }.prefix(count))
     }
 
     public static let maxChoices = 4
@@ -163,6 +174,30 @@ public final class AISettingsStore {
         defaults.set(models, forKey: "ai.working.\(providerID)")
     }
 
+    /// Models the user chose by name for a service, newest first. They stay in the menu until they stop existing.
+    public func ownModels(for providerID: String) -> [String] {
+        defaults.stringArray(forKey: "ai.own.\(providerID)") ?? []
+    }
+
+    public func addOwnModel(_ model: String, for providerID: String) {
+        guard !model.isEmpty else { return }
+        let others = ownModels(for: providerID).filter { $0 != model }
+        defaults.set(Array(([model] + others).prefix(6)), forKey: "ai.own.\(providerID)")
+    }
+
+    /// Drops a model the service no longer has from everything that offers it.
+    public func forget(model: String, for providerID: String) {
+        for kind in ["own", "working", "models"] {
+            let key = "ai.\(kind).\(providerID)"
+            if let list = defaults.stringArray(forKey: key) { defaults.set(list.filter { $0 != model }, forKey: key) }
+        }
+    }
+
+    /// Switches the model without touching the key.
+    public func setModel(_ model: String, for providerID: String) {
+        defaults.set(model, forKey: "ai.model.\(providerID)")
+    }
+
     /// The config a service would start with, as if it was just picked.
     public func config(for providerID: String) -> AIConfig {
         let provider = AIProviders.provider(id: providerID)
@@ -195,9 +230,74 @@ public final class AISettingsStore {
 }
 
 public struct AIError: LocalizedError {
+    public enum Reason: Equatable, Sendable {
+        /// The service does not have this model, or no longer.
+        case modelGone
+        /// The quota or rate limit is used up; another model may still have some.
+        case limit
+        case other
+    }
+
     public let message: String
+    public let reason: Reason
     public var errorDescription: String? { message }
-    public init(_ message: String) { self.message = message }
+    public init(_ message: String, reason: Reason = .other) {
+        self.message = message
+        self.reason = reason
+    }
+
+    /// Services do not agree on how to say a model is missing, so the status and the words are both read.
+    static func reason(status: Int, body: Data) -> Reason {
+        if status == 429 { return .limit }
+        if status == 401 || status == 402 { return .other }
+        let text = String(decoding: body.prefix(2000), as: UTF8.self).lowercased()
+        let gone = ["model_not_found", "model_decommissioned", "decommissioned", "does not exist", "no longer available", "no longer supported",
+                    "not a valid model", "invalid model", "unknown model", "model not found", "is not found", "no endpoints found", "unknown_model"]
+        if (status == 400 || status == 403 || status == 404), text.contains("model"), gone.contains(where: text.contains) { return .modelGone }
+        return .other
+    }
+}
+
+/// Some models write their thinking into the answer between <think> tags. It is left out, even when a tag arrives in pieces.
+public struct ThinkFilter {
+    private var pending = ""
+    private var thinking = false
+    private var started = false
+
+    public init() {}
+
+    public mutating func feed(_ piece: String) -> String {
+        pending += piece
+        // Only a block that opens the answer is thinking; the same words later are part of what was asked for.
+        if !started {
+            let head = pending.drop(while: \.isWhitespace)
+            if head.hasPrefix("<think>") {
+                thinking = true
+                started = true
+                pending = String(head.dropFirst(7))
+            } else if "<think>".hasPrefix(head) {
+                return ""
+            } else {
+                started = true
+            }
+        }
+        if thinking {
+            guard let end = pending.range(of: "</think>") else {
+                pending = String(pending.suffix(8))
+                return ""
+            }
+            thinking = false
+            pending = String(pending[end.upperBound...].drop(while: \.isWhitespace))
+        }
+        defer { pending = "" }
+        return pending
+    }
+
+    /// What was held back while waiting to see whether it was a tag.
+    public mutating func finish() -> String {
+        defer { pending = "" }
+        return thinking ? "" : pending
+    }
 }
 
 /// Talks to a chat service and hands back the answer piece by piece as it is written.
@@ -331,15 +431,58 @@ public final class AIClient {
                     if let http = response as? HTTPURLResponse, http.statusCode != 200 {
                         var body = Data()
                         for try await byte in bytes { body.append(byte); if body.count > 4000 { break } }
-                        throw AIError(Self.errorMessage(status: http.statusCode, body: body))
+                        throw AIError(Self.errorMessage(status: http.statusCode, body: body), reason: AIError.reason(status: http.statusCode, body: body))
                     }
                     let kind = config.provider.kind
+                    var filter = ThinkFilter()
                     for try await line in bytes.lines {
-                        if let piece = Self.delta(fromLine: line, kind: kind) { continuation.yield(piece) }
+                        guard let piece = Self.delta(fromLine: line, kind: kind) else { continue }
+                        let text = filter.feed(piece)
+                        if !text.isEmpty { continuation.yield(text) }
                     }
+                    let rest = filter.finish()
+                    if !rest.isEmpty { continuation.yield(rest) }
                     continuation.finish()
                 } catch {
                     continuation.finish(throwing: friendly(error))
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    /// Like `stream`, but a model that is gone or out of quota is not the end: the others in `fallbacks` are tried in turn.
+    /// `switched` is told which model failed, why, and which one is being tried instead.
+    public static func resilientStream(_ messages: [AIMessage], config: AIConfig, fallbacks: [String], session: URLSession = .shared,
+                                       switched: @escaping @Sendable (_ failed: String, _ reason: AIError.Reason, _ next: String) -> Void) -> AsyncThrowingStream<String, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                var current = config
+                var rest = fallbacks.filter { $0 != config.model }
+                var first: Error?
+                while true {
+                    var answered = false
+                    do {
+                        for try await piece in AIClient(config: current, session: session).stream(messages) {
+                            answered = true
+                            continuation.yield(piece)
+                        }
+                        continuation.finish()
+                        return
+                    } catch let error as AIError where error.reason != .other && !answered {
+                        // If nothing else works either, the first complaint is the one about the user's choice.
+                        if first == nil { first = error }
+                        guard !rest.isEmpty else {
+                            continuation.finish(throwing: first ?? error)
+                            return
+                        }
+                        let next = rest.removeFirst()
+                        switched(current.model, error.reason, next)
+                        current.model = next
+                    } catch {
+                        continuation.finish(throwing: error)
+                        return
+                    }
                 }
             }
             continuation.onTermination = { _ in task.cancel() }

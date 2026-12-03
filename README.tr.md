@@ -4,7 +4,7 @@ macOS için Windows Commander ruhunda, iki panelli yerel dosya yöneticisi. Swif
 
 [English](README.md) · **Türkçe**
 
-**[⬇ Mac için indir (DMG, 5.5 MB)](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.4.dmg)** · macOS 13+, Apple Silicon ve Intel · [tüm sürümler](https://github.com/aynikola/macdows-commander/releases)
+**[⬇ Mac için indir (DMG, 5.9 MB)](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.5.dmg)** · macOS 13+, Apple Silicon ve Intel · [tüm sürümler](https://github.com/aynikola/macdows-commander/releases)
 
 ![Macdows Commander: dosya panelleri, terminal, kod editörü ve resim aracı](docs/images/hero.jpg)
 
@@ -28,6 +28,15 @@ macOS için Windows Commander ruhunda, iki panelli yerel dosya yöneticisi. Swif
 - `F11` Mac'in paylaşım menüsünü açar, `⌥F2` iki dosyayı karşılaştırır
 - `Ctrl+Q` boyut ve bilgiyi diğer panelde gösterir, imleci takip eder; `⌥F3` imleçteki dosyayı orada önizler, listede okla gezdikçe değişir
 - `F12` diğer panelde yapay zekâ sohbeti açar; `Shift+F12` klasörü Finder'da gösterir
+
+### Windows Commander komutları
+
+- **Çoklu ad değiştirme** (`Ctrl+M`): `foto_[C]_[Y]-[M]-[D]` gibi kalıplar, bul-değiştir (düzenli ifade de) ve büyük-küçük harf; yeni adlar yazarken görünür
+- **Klasör eşitleme** (`Ctrl+Shift+S`): iki paneldeki klasörleri, bu Mac'te veya sunucuda, karşılaştırır; eksik ve yeni olanları kopyalar, hiçbir şey silmez
+- **Kalıpla işaretleme** `Num +`, kaldırma `Num -`, ters çevirme `Num *`; işaretli adları veya tam yolları `Ctrl+C` ve `Ctrl+Shift+C` ile kopyalama
+- Her panelde **klasör sekmeleri**: `Ctrl+T`, `Ctrl+W`, `Ctrl+Tab`
+- **Öznitelik değiştirme**: izinler (FTP ve SSH'de de) ve dosya tarihi
+- Büyük dosyayı numaralı parçalara ve bir `.crc` dosyasına **bölme**, CRC kontrolüyle yeniden **birleştirme**
 
 ### Sunucular
 
@@ -107,7 +116,7 @@ Tüm kısayollar ve kılavuz için uygulamada `⌥F1`'e basın; Türkçe ve İng
 
 ## İndirme
 
-[DMG'yi indirin](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.4.dmg), açın ve **Macdows Commander**'ı yanındaki **Applications** (Uygulamalar) klasörünün üstüne sürükleyin. macOS 13 veya üstündeki Apple Silicon ve Intel Mac'lerde çalışır. Uygulamanın zip'i de [Releases](https://github.com/aynikola/macdows-commander/releases/latest) sayfasında.
+[DMG'yi indirin](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.5.dmg), açın ve **Macdows Commander**'ı yanındaki **Applications** (Uygulamalar) klasörünün üstüne sürükleyin. macOS 13 veya üstündeki Apple Silicon ve Intel Mac'lerde çalışır. Uygulamanın zip'i de [Releases](https://github.com/aynikola/macdows-commander/releases/latest) sayfasında.
 
 Uygulama henüz bir Apple geliştirici hesabıyla imzalı değil, bu yüzden macOS ilk açılışta bir kez sorar:
 

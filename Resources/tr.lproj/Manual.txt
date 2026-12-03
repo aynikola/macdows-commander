@@ -29,6 +29,17 @@ Finder'dan sürükle | Panele bırakınca kopyalar, klasör satırına bırakın
 ⌘4 veya Ctrl+4 | En yeni üstte, klasörler ve dosyalar karışık
 ⌘L | En alttaki yol kutusu: yolu yapıştırıp Enter ile gidin, Esc vazgeçer
 Ctrl+A veya ⌘A | Hepsini işaretle; yine basınca işaretleri kaldır
+Num + veya Ctrl+= | Kalıpla işaretle, örneğin *.jpg;*.png (İşaretle menüsü)
+Num - veya Ctrl+- | Kalıpla işaret kaldır
+Num * veya Ctrl+I | İşaretleri ters çevir (dosyalarda)
+⌥ Num + | İmleçteki dosyayla aynı uzantılı dosyaları işaretle
+Ctrl+C / Ctrl+Shift+C | İşaretli dosyaların adlarını / tam yollarını panoya kopyala
+Ctrl+T / Ctrl+W | Yeni klasör sekmesi / sekmeyi kapat; sekme satırı ikinci sekmeden sonra görünür
+Ctrl+Tab / Ctrl+Shift+Tab | Sonraki / önceki sekme; ⌥ ile sekmeye tıklamak onu kapatır
+Ctrl+M | Çoklu ad değiştirme: [N] ad, [E] uzantı, [C] sayaç, [Y]-[M]-[D] tarih, bul-değiştir, büyük-küçük harf; yeni adlar yazarken listede görünür
+Ctrl+Shift+S | Klasörleri eşitle: iki paneldeki klasörleri (bu Mac veya sunucu) karşılaştırır, eksik ve yeni olanları kopyalar; hiçbir şey silinmez
+Dosya > Öznitelikleri Değiştir | İzinler (chmod, sunucuda da) ve bu Mac'te dosya tarihi; istenirse klasörlerin içindekiler de
+Dosya > Dosyayı Böl / Birleştir | Büyük dosyayı ad.001, ad.002… parçalarına ve bir .crc dosyasına böler; birleştirirken CRC'yi kontrol eder
 
 ## F tuşları
 F1 | Favori klasörler
@@ -44,6 +55,7 @@ Shift+F7 | Yeni dosya: txt, html veya md
 ⌥F2 | Karşılaştır: iki işaretli dosya, veya iki paneldeki dosyalar (aynı adlı varsa o)
 ⌥F3 | Diğer panelde önizleme: imleçteki dosya, ok tuşlarıyla gezdikçe değişir; Esc kapatır
 F8 veya Delete (⌦) | Sil
+⌥F4 | Çıkış
 F9 | Alttaki terminal, bu klasörde
 F10 | Yazı editörü: bu HTML dosyası veya yeni belge
 F11 | Paylaş: işaretli dosyalar veya imlecin üstündeki dosya
@@ -199,7 +211,9 @@ GitHub Models | GitHub hesabıyla ücretsiz: Models izinli bir token anahtar ola
 Grok (xAI) | Kullanıma göre ücretli, xAI konsolundan anahtar
 Claude | Kullanıma göre ücretli, API anahtarıyla
 Diğer | OpenAI sohbet arayüzü olan her sunucu, örneğin LM Studio
-Modeller | Sohbetin altındaki kutu modeli hemen değiştirir. Uygulama ilk seferde servisin kendi listesini çeker ve her modeli küçük bir istekle dener; menüde cevap veren en iyi dört model kalır, cevap vermeyen (kaldırılmış ya da ücretsiz limiti dolmuş) model çalışanla değiştirilir. Ayarlar'daki "Çalışan modelleri bul" bunu yeniden yapar
+Modeller | Sohbetin altındaki kutu modeli hemen değiştirir. Uygulama ilk seferde servisin kendi listesini çeker ve her modeli küçük bir istekle dener; menüde cevap veren en iyi dört model kalır, servisin artık listelemediği model çalışanla değiştirilir. Ayarlar'daki "Çalışan modelleri bul" bunu yeniden yapar
+Başka model | Kutudaki "Başka model…" servisin tüm listesini açar, adını da yazabilirsiniz; seçtiğiniz menüde kalır. Bir model kaldırılmış ya da limiti dolmuşsa soru kendiliğinden başka bir modelle yeniden sorulur ve hangisine geçildiği yazılır
+Cevaplar biçimlendirilmiş görünür (başlık, liste, tablo, kod); "Kopyala" bütün cevabı ya da tek bir kod bloğunu panoya alır.
 Siz Enter'a basmadan hiçbir şey gönderilmez. Sohbetin altındaki kutu, imleçteki metin dosyasını sorunuza ekler. Başlık çubuğu metnin hangi servise ve modele gittiğini gösterir. Anahtarlar Anahtar Zinciri'nde saklanır.
 Write'ta (F10) AI menüsü yazım hatalarını düzeltir, metni iyileştirir, kısaltır, uzatır, çevirir, özetler, yazıya devam eder ya da istediğinizi yapar. Seçili metinde, seçim yoksa imlecin olduğu paragrafta çalışır; ⌘Z geri alır.
 

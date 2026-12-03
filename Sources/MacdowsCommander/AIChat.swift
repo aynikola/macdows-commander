@@ -98,7 +98,7 @@ final class AISettingsForm: NSObject {
         address.stringValue = config.baseURL
         address.isEnabled = selected.id == "custom"
         model.removeAllItems()
-        model.addItems(withObjectValues: AIProviders.choices(for: config, fetched: store.fetchedModels(for: selected.id), working: store.workingModels(for: selected.id)))
+        model.addItems(withObjectValues: AIProviders.choices(for: config, fetched: store.fetchedModels(for: selected.id), working: store.workingModels(for: selected.id), own: store.ownModels(for: selected.id)))
         model.stringValue = config.model
         key.stringValue = config.apiKey
         key.placeholderString = selected.needsKey ? L10n.t("ai.keyNeeded") : L10n.t("ai.keyOptional")
@@ -138,7 +138,7 @@ final class AISettingsForm: NSObject {
                 self.store.setFetchedModels(names, for: current.providerID)
                 let typed = self.model.stringValue
                 self.model.removeAllItems()
-                self.model.addItems(withObjectValues: AIProviders.choices(for: current, fetched: names, working: self.store.workingModels(for: current.providerID)))
+                self.model.addItems(withObjectValues: AIProviders.choices(for: current, fetched: names, working: self.store.workingModels(for: current.providerID), own: self.store.ownModels(for: current.providerID)))
                 self.model.stringValue = typed.isEmpty ? (names.first ?? "") : typed
                 self.show(L10n.t("ai.modelsLoaded", String(names.count)))
             } catch {
@@ -172,8 +172,14 @@ final class AISettingsForm: NSObject {
             let typed = self.model.stringValue
             self.model.removeAllItems()
             self.model.addItems(withObjectValues: AIProviders.choices(for: current, fetched: candidates, working: found))
-            // A model that does not answer is replaced by the first one that does.
-            self.model.stringValue = found.contains(typed) || found.isEmpty ? typed : found[0]
+            // A model the user named is kept if it answers, even when it was not among those tried; otherwise a working one replaces it.
+            var keep = found.contains(typed) || found.isEmpty
+            if !keep, !typed.isEmpty {
+                var copy = current
+                copy.model = typed
+                keep = await AIClient(config: copy).answers()
+            }
+            self.model.stringValue = keep ? typed : found[0]
             self.show(found.isEmpty ? L10n.t("ai.noneWork") : L10n.t("ai.someWork", String(found.count), String(candidates.count)), isError: found.isEmpty)
         }
     }
@@ -198,7 +204,10 @@ final class AISettingsForm: NSObject {
 
     func save() {
         work?.cancel()
-        store.save(config)
+        let chosenConfig = config
+        // A name that is not one of the app's suggestions was the user's own choice, so the menu keeps it.
+        if !chosenConfig.provider.suggestedModels.contains(chosenConfig.model) { store.addOwnModel(chosenConfig.model, for: chosenConfig.providerID) }
+        store.save(chosenConfig)
     }
 
     func cancel() { work?.cancel() }
@@ -227,16 +236,42 @@ final class AISettingsForm: NSObject {
     }
 }
 
+/// Chat and Write ask through here, so a model that went away is replaced the same way in both.
+enum AIFallback {
+    /// `switched` runs on the main thread with a sentence saying what was changed.
+    static func stream(_ messages: [AIMessage], config: AIConfig, store: AISettingsStore = AISettingsStore(),
+                       switched: @escaping @MainActor (_ note: String, _ model: String) -> Void) -> AsyncThrowingStream<String, Error> {
+        let others = AIProviders.fallbacks(for: config, working: store.workingModels(for: config.providerID), fetched: store.fetchedModels(for: config.providerID))
+        let provider = config.providerID
+        let box = Unchecked(store)
+        return AIClient.resilientStream(messages, config: config, fallbacks: others) { failed, reason, next in
+            DispatchQueue.main.async {
+                // A model that is gone is dropped for good; one that is only out of quota stays in the menu.
+                if reason == .modelGone { box.value.forget(model: failed, for: provider) }
+                box.value.setModel(next, for: provider)
+                MainActor.assumeIsolated { switched(L10n.t(reason == .modelGone ? "ai.switchedGone" : "ai.switchedLimit", failed, next), next) }
+            }
+        }
+    }
+
+    private struct Unchecked<Value>: @unchecked Sendable {
+        let value: Value
+        init(_ value: Value) { self.value = value }
+    }
+}
+
 /// The F12 pane: a conversation with the chosen AI. The text of the file under the cursor can be added to a question.
-final class AIChatView: NSView, NSTextFieldDelegate {
+final class AIChatView: NSView {
     /// The name and text of the file the question can include, or nil when there is none to offer.
     var contextProvider: (() -> (name: String, text: String)?)?
     var onSettings: (() -> Void)?
     var onEscape: (() -> Void)?
     var onConfigChange: ((String) -> Void)?
 
-    private let scroll = NSTextView.scrollableTextView()
-    let input = NSTextField()
+    let transcript = ChatTranscriptView()
+    let input = ChatInputView()
+    private let inputScroll = NSScrollView()
+    private lazy var inputHeight = inputScroll.heightAnchor.constraint(equalToConstant: 30)
     private let sendButton = NSButton()
     private let settingsButton = NSButton()
     private let newChatButton = NSButton()
@@ -246,7 +281,6 @@ final class AIChatView: NSView, NSTextFieldDelegate {
     nonisolated(unsafe) private static var listedThisRun = Set<String>()
     private var history: [AIMessage] = []
     private var answering: Task<Void, Never>?
-    private var transcript: NSTextView? { scroll.documentView as? NSTextView }
     private var currentContext: (name: String, text: String)?
 
     static let contextLimit = 20_000
@@ -255,12 +289,20 @@ final class AIChatView: NSView, NSTextFieldDelegate {
 
     init() {
         super.init(frame: .zero)
-        input.placeholderString = L10n.t("ai.placeholder")
+        input.placeholder = L10n.t("ai.placeholder")
         input.font = AppFont.interface(AppFont.size)
-        input.delegate = self
-        input.target = self
-        input.action = #selector(sendClicked)
-        input.bezelStyle = .roundedBezel
+        input.onSend = { [weak self] in self?.sendClicked() }
+        input.onEscape = { [weak self] in self?.onEscape?() }
+        input.onChange = { [weak self] in self?.fitInput() }
+        inputScroll.documentView = input
+        inputScroll.hasVerticalScroller = true
+        inputScroll.autohidesScrollers = true
+        inputScroll.borderType = .noBorder
+        inputScroll.wantsLayer = true
+        inputScroll.layer?.cornerRadius = 6
+        inputScroll.layer?.borderWidth = 1
+        inputScroll.layer?.borderColor = NSColor.separatorColor.cgColor
+        inputScroll.setContentHuggingPriority(.defaultLow, for: .horizontal)
         sendButton.title = L10n.t("ai.send")
         sendButton.bezelStyle = .rounded
         sendButton.target = self
@@ -283,33 +325,30 @@ final class AIChatView: NSView, NSTextFieldDelegate {
         modelPopup.target = self
         modelPopup.action = #selector(modelPicked)
         modelPopup.toolTip = L10n.t("ai.model")
-        transcript?.isEditable = false
-        transcript?.drawsBackground = false
-        transcript?.textContainerInset = NSSize(width: 10, height: 10)
-        scroll.drawsBackground = false
-
         let options = NSStackView(views: [contextCheck, NSView(), modelPopup, newChatButton])
         options.spacing = 8
-        let entry = NSStackView(views: [input, sendButton, settingsButton])
+        let entry = NSStackView(views: [inputScroll, sendButton, settingsButton])
         entry.spacing = 6
+        entry.alignment = .bottom
         let bottom = NSStackView(views: [options, entry])
         bottom.orientation = .vertical
         bottom.alignment = .leading
         bottom.spacing = 6
-        for view in [scroll, bottom] as [NSView] {
+        for view in [transcript, bottom] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
         NSLayoutConstraint.activate([
-            scroll.topAnchor.constraint(equalTo: topAnchor),
-            scroll.leadingAnchor.constraint(equalTo: leadingAnchor),
-            scroll.trailingAnchor.constraint(equalTo: trailingAnchor),
-            scroll.bottomAnchor.constraint(equalTo: bottom.topAnchor, constant: -4),
+            transcript.topAnchor.constraint(equalTo: topAnchor),
+            transcript.leadingAnchor.constraint(equalTo: leadingAnchor),
+            transcript.trailingAnchor.constraint(equalTo: trailingAnchor),
+            transcript.bottomAnchor.constraint(equalTo: bottom.topAnchor, constant: -4),
             bottom.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
             bottom.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
             bottom.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8),
             options.widthAnchor.constraint(equalTo: bottom.widthAnchor),
             entry.widthAnchor.constraint(equalTo: bottom.widthAnchor),
+            inputHeight,
         ])
         showWelcome()
         refreshContext()
@@ -319,21 +358,9 @@ final class AIChatView: NSView, NSTextFieldDelegate {
 
     // MARK: Transcript
 
-    private func append(_ text: String, color: NSColor = Theme.text, bold: Bool = false, spacingAfter: CGFloat = 0) {
-        guard let storage = transcript?.textStorage else { return }
-        let style = NSMutableParagraphStyle()
-        style.paragraphSpacing = spacingAfter
-        storage.append(NSAttributedString(string: text, attributes: [
-            .font: bold ? AppFont.interface(AppFont.size, bold: true) : AppFont.interface(AppFont.size),
-            .foregroundColor: color,
-            .paragraphStyle: style,
-        ]))
-        transcript?.scrollToEndOfDocument(nil)
-    }
-
     private func showWelcome() {
-        transcript?.string = ""
-        append(L10n.t("ai.hello"), color: Theme.hiddenText)
+        transcript.clear()
+        transcript.add(.hello, L10n.t("ai.hello"))
     }
 
     /// The service and model in use, for the title bar: it shows where the text goes.
@@ -377,13 +404,14 @@ final class AIChatView: NSView, NSTextFieldDelegate {
     /// The models to switch between: the one in use, the service's own list, and the suggestions.
     private func refreshModels() {
         let config = store.load()
-        let choices = AIProviders.choices(for: config, fetched: store.fetchedModels(for: config.providerID), working: store.workingModels(for: config.providerID))
-        if modelPopup.itemTitles != choices {
+        let choices = AIProviders.choices(for: config, fetched: store.fetchedModels(for: config.providerID), working: store.workingModels(for: config.providerID), own: store.ownModels(for: config.providerID))
+        if modelPopup.itemTitles.filter({ !$0.isEmpty && $0 != L10n.t("ai.otherModel") }) != choices {
             modelPopup.removeAllItems()
             modelPopup.addItems(withTitles: choices)
+            modelPopup.menu?.addItem(.separator())
+            modelPopup.addItem(withTitle: L10n.t("ai.otherModel"))
         }
         modelPopup.selectItem(withTitle: config.model)
-        modelPopup.isEnabled = !choices.isEmpty
         // Once per service per run the real list is fetched, so names that were retired drop out of the menu.
         guard config.isReady, Self.listedThisRun.insert(config.providerID).inserted else { return }
         Task { @MainActor [weak self] in
@@ -396,7 +424,7 @@ final class AIChatView: NSView, NSTextFieldDelegate {
                 let found = Array(await AIClient.working(among: AIProviders.top(names, count: 8), config: config).prefix(AIProviders.maxChoices))
                 if !found.isEmpty, let self {
                     self.store.setWorkingModels(found, for: config.providerID)
-                    if !found.contains(config.model), let better = AIProviders.preferred(from: found) {
+                    if !found.contains(config.model), !names.contains(config.model), !self.store.ownModels(for: config.providerID).contains(config.model), let better = AIProviders.preferred(from: found) {
                         var changed = self.store.load()
                         changed.model = better
                         self.store.save(changed)
@@ -410,18 +438,60 @@ final class AIChatView: NSView, NSTextFieldDelegate {
 
     @objc private func modelPicked() {
         guard let title = modelPopup.titleOfSelectedItem else { return }
-        var config = store.load()
-        config.model = title
-        store.save(config)
+        let config = store.load()
+        if title == L10n.t("ai.otherModel") {
+            modelPopup.selectItem(withTitle: config.model)
+            return askForModel(config)
+        }
+        use(model: title, provider: config.providerID)
+    }
+
+    func use(model: String, provider: String) {
+        store.setModel(model, for: provider)
+        refreshModels()
         onConfigChange?(summary)
     }
 
-    func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
-        if selector == #selector(NSResponder.cancelOperation(_:)) {
-            onEscape?()
-            return true
+    /// Every model the service lists, in one box that also takes a typed name.
+    private func askForModel(_ config: AIConfig) {
+        let box = NSComboBox(frame: NSRect(x: 0, y: 0, width: 320, height: 26))
+        box.completes = true
+        box.numberOfVisibleItems = 12
+        let listed = AIClient.chatModels(store.fetchedModels(for: config.providerID), provider: config.providerID)
+        box.addItems(withObjectValues: listed.isEmpty ? config.provider.suggestedModels : listed)
+        let alert = NSAlert()
+        alert.messageText = L10n.t("ai.otherModelTitle")
+        alert.informativeText = L10n.t("ai.otherModelHint")
+        alert.accessoryView = box
+        alert.addButton(withTitle: L10n.t("common.ok"))
+        alert.addButton(withTitle: L10n.t("common.cancel"))
+        let finish: (NSApplication.ModalResponse) -> Void = { [weak self] response in
+            let name = box.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let self, response == .alertFirstButtonReturn, !name.isEmpty else { return }
+            self.store.addOwnModel(name, for: config.providerID)
+            self.use(model: name, provider: config.providerID)
         }
-        return false
+        if let window {
+            alert.beginSheetModal(for: window, completionHandler: finish)
+            alert.window.makeFirstResponder(box)
+        } else {
+            finish(alert.runModal())
+        }
+    }
+
+    override func layout() {
+        super.layout()
+        fitInput()
+    }
+
+    /// The box grows with what is typed, up to eight lines, then scrolls.
+    private func fitInput() {
+        guard let layout = input.layoutManager, let container = input.textContainer else { return }
+        layout.ensureLayout(for: container)
+        let line = layout.defaultLineHeight(for: input.font ?? AppFont.interface(AppFont.size))
+        let inset = input.textContainerInset.height * 2
+        let height = ceil(min(line * 8, max(line, layout.usedRect(for: container).height)) + inset)
+        if inputHeight.constant != height { inputHeight.constant = height }
     }
 
     private func stop() {
@@ -435,45 +505,123 @@ final class AIChatView: NSView, NSTextFieldDelegate {
             stop()
             return
         }
-        let question = input.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        let question = input.string.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty else { return }
         let config = store.load()
         guard config.isReady else {
-            append("\n" + L10n.t("ai.notReady") + "\n", color: Theme.warning)
+            transcript.add(.error, L10n.t("ai.notReady"))
             onSettings?()
             return
         }
-        input.stringValue = ""
-        if history.isEmpty { transcript?.string = "" }
+        input.string = ""
+        fitInput()
+        if history.isEmpty { transcript.clear() }
         var sent = question
         if contextCheck.state == .on, let currentContext {
             sent = "File: \(currentContext.name)\n```\n\(currentContext.text.prefix(Self.contextLimit))\n```\n\n\(question)"
         }
-        append(L10n.t("ai.you") + "\n", color: Theme.accent, bold: true)
-        append(question + "\n\n", spacingAfter: 2)
-        append(L10n.t("ai.assistant") + "\n", color: Theme.accent, bold: true)
+        transcript.add(.user, question, detail: sent == question ? "" : currentContext?.name ?? "")
+        let answer = transcript.add(.assistant, "", detail: config.model, writing: true)
         history.append(AIMessage(.user, sent))
         let messages = [AIMessage(.system, Self.systemPrompt)] + history
         sendButton.title = L10n.t("ai.stop")
         var reply = ""
+        var model = config.model
         answering = Task { @MainActor [weak self] in
+            var failure: String?
             do {
-                for try await piece in AIClient(config: config).stream(messages) {
+                for try await piece in AIFallback.stream(messages, config: config, switched: { [weak self] note, next in
+                    model = next
+                    self?.transcript.add(.notice, note, before: answer)
+                    self?.transcript.update(answer, text: reply, detail: next, writing: true)
+                    self?.configChanged()
+                }) {
                     reply += piece
-                    self?.append(piece)
+                    self?.transcript.update(answer, text: reply, writing: true)
                 }
-                if reply.isEmpty { self?.append(L10n.t("ai.empty"), color: Theme.hiddenText) }
             } catch {
-                if !(error is CancellationError) { self?.append("\n⚠︎ " + error.localizedDescription, color: Theme.warning) }
+                if !(error is CancellationError) { failure = error.localizedDescription }
             }
             guard let self else { return }
             // A stopped or failed answer is kept as far as it got, so the next question still follows from it.
-            if !reply.isEmpty { self.history.append(AIMessage(.assistant, reply)) } else { self.history.removeLast() }
-            self.append("\n\n")
+            if !reply.isEmpty {
+                self.history.append(AIMessage(.assistant, reply))
+                self.transcript.update(answer, text: reply, detail: model, writing: false)
+            } else {
+                if !self.history.isEmpty { self.history.removeLast() }
+                self.transcript.remove(answer)
+                if failure == nil, !Task.isCancelled { self.transcript.add(.notice, L10n.t("ai.empty")) }
+            }
+            if let failure { self.transcript.add(.error, failure) }
+            // A new chat may have begun while this one was stopping.
+            guard !Task.isCancelled else { return }
             self.answering = nil
             self.sendButton.title = L10n.t("ai.send")
         }
     }
 
     deinit { answering?.cancel() }
+}
+
+/// The question box: several lines, Enter sends, Shift+Enter or Option+Enter starts a new line.
+final class ChatInputView: NSTextView {
+    var placeholder = ""
+    var onSend: (() -> Void)?
+    var onEscape: (() -> Void)?
+    var onChange: (() -> Void)?
+
+    convenience init() {
+        self.init(frame: NSRect(x: 0, y: 0, width: 200, height: 30))
+        isRichText = false
+        importsGraphics = false
+        allowsUndo = true
+        isAutomaticQuoteSubstitutionEnabled = false
+        isAutomaticDashSubstitutionEnabled = false
+        textContainerInset = NSSize(width: 4, height: 6)
+        isVerticallyResizable = true
+        isHorizontallyResizable = false
+        autoresizingMask = [.width]
+        minSize = .zero
+        maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+        textContainer?.widthTracksTextView = true
+    }
+
+    override func keyDown(with event: NSEvent) {
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        switch event.keyCode {
+        case 36, 76:
+            if hasMarkedText() {
+                super.keyDown(with: event)
+            } else if flags.contains(.shift) || flags.contains(.option) {
+                insertNewlineIgnoringFieldEditor(nil)
+            } else {
+                onSend?()
+            }
+        case 53:
+            onEscape?()
+        default:
+            super.keyDown(with: event)
+        }
+    }
+
+    override func didChangeText() {
+        super.didChangeText()
+        needsDisplay = true
+        onChange?()
+    }
+
+    override var string: String {
+        didSet {
+            needsDisplay = true
+            onChange?()
+        }
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+        guard string.isEmpty, !placeholder.isEmpty else { return }
+        let padding = textContainer?.lineFragmentPadding ?? 5
+        let origin = NSPoint(x: textContainerInset.width + padding, y: textContainerInset.height)
+        (placeholder as NSString).draw(at: origin, withAttributes: [.font: font ?? AppFont.interface(AppFont.size), .foregroundColor: NSColor.placeholderTextColor])
+    }
 }

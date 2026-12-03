@@ -2,7 +2,7 @@ import Foundation
 
 /// SSH machines without an FTP server. Uses the ssh, sftp and scp tools that ship with macOS:
 /// SFTP when the server offers it, otherwise shell commands plus the legacy SCP protocol.
-public final class SSHClient: FileSource {
+public final class SSHClient: FileSource, PermissionChanging {
     public enum Transport { case sftp, scp }
 
     public let isRemote = true
@@ -309,6 +309,11 @@ public final class SSHClient: FileSource {
 
     public func removeEmptyDirectory(_ path: String) throws {
         try runCommand(sftp: "rmdir \(sftpQuote(path))", shell: "rmdir -- \(SSHClient.shellQuote(path))")
+    }
+
+    public func setPermissions(_ path: String, mode: Int) throws {
+        let octal = String(mode, radix: 8)
+        try runCommand(sftp: "chmod \(octal) \(sftpQuote(path))", shell: "chmod \(octal) -- \(SSHClient.shellQuote(path))")
     }
 
     public func rename(from: String, to: String) throws {

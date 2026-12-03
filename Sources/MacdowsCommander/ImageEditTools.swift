@@ -229,6 +229,7 @@ extension ImageViewerController {
 
     func presentSession() {
         guard let session else { return }
+        setReading(false)
         let image = session.current
         let size = NSSize(width: image.width, height: image.height)
         imageView.image = NSImage(cgImage: image, size: size)

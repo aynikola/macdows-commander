@@ -7,7 +7,7 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
 
     let left: PanelController
     let right: PanelController
-    private let engine = TransferEngine()
+    let engine = TransferEngine()
     private let store = SiteStore()
     private let favorites = FavoritesStore()
     private let favoriteToggle = NSButton()
@@ -167,7 +167,8 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
         topButton(helpButton, #selector(helpClicked))
         topButton(ftpButton, #selector(showFTPMenu(_:)))
         topButton(terminalMenuButton, #selector(showTerminalMenu(_:)))
-        let top = NSStackView(views: [favoriteToggle, spacer, newFileButton, mirrorButton, compareButton, ftpButton, terminalMenuButton, helpButton, searchButton, packButton, hiddenButton, attributesButton, newWindowButton])
+        // Only what the function key row below does not have.
+        let top = NSStackView(views: [favoriteToggle, spacer, newFileButton, compareButton, ftpButton, terminalMenuButton, helpButton, searchButton, packButton, hiddenButton, attributesButton, newWindowButton])
         top.translatesAutoresizingMaskIntoConstraints = false
         top.spacing = 6
         topBar = top
@@ -193,16 +194,18 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
         queue.spacing = 3
         queue.translatesAutoresizingMaskIntoConstraints = false
 
+        // Windows Commander's own row first, in its order; the keys this app adds follow after a gap.
         let definitions: [(String, String, Selector)] = [
-            ("F1", "key.favorites", #selector(favoritesClicked)),
-            ("F2", "key.same", #selector(mirrorClicked(_:))),
-            ("⌃Q", "key.size", #selector(sizeClicked)),
             ("F3", "key.view", #selector(viewClicked)),
             ("F4", "key.edit", #selector(editClicked)),
             ("F5", "key.copy", #selector(copyClicked)),
             ("F6", "key.move", #selector(moveClicked)),
             ("F7", "key.mkdir", #selector(mkdirClicked)),
             ("F8", "key.delete", #selector(deleteClicked)),
+            ("⌥F4", "key.exit", #selector(exitClicked)),
+            ("F1", "key.favorites", #selector(favoritesClicked)),
+            ("F2", "key.same", #selector(mirrorClicked(_:))),
+            ("⌃Q", "key.size", #selector(sizeClicked)),
             ("F9", "key.terminal", #selector(terminalClicked)),
             ("F10", "key.write", #selector(writerClicked)),
             ("F11", "key.share", #selector(shareClicked(_:))),
@@ -221,6 +224,7 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
         let bar = NSStackView(views: buttons)
         bar.distribution = .fillEqually
         bar.spacing = 4
+        bar.setCustomSpacing(14, after: buttons[6])
         bar.translatesAutoresizingMaskIntoConstraints = false
 
         toast.translatesAutoresizingMaskIntoConstraints = false
@@ -378,7 +382,7 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
 
     private var lastActive: PanelController?
     var active: PanelController { lastActive ?? left }
-    private var other: PanelController { active === left ? right : left }
+    var other: PanelController { active === left ? right : left }
 
     func activate(_ panel: PanelController) {
         window?.makeFirstResponder(panel.table)
@@ -407,6 +411,8 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
         if flags == .option {
             switch event.keyCode {
             case 122: HelpWindowController.show() // Option+F1
+            case 118: NSApp.terminate(nil) // Option+F4, as in Windows
+            case 69: panel.markSameExtension() // Option+Num+
             case 120: compareFiles() // Option+F2
             case 99: toggleSidePane(.preview) // Option+F3
             case 96: startPack() // Option+F5
@@ -415,6 +421,10 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
             case 98: showSearch(nil) // Option+F7
             default: return false
             }
+            return true
+        }
+        if flags.contains(.control), event.keyCode == 48 { // Ctrl+Tab, Ctrl+Shift+Tab
+            panel.switchTab(by: flags.contains(.shift) ? -1 : 1)
             return true
         }
         if flags.contains(.command) || flags.contains(.control) || flags.contains(.option) { return false }
@@ -450,6 +460,9 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
         case 98: // F7
             if shift { makeFile() } else { makeFolder() }
         case 100, 117: deleteSelection() // F8, forward delete
+        case 69: markGroupClicked(nil) // Num+
+        case 78: unmarkGroupClicked(nil) // Num-
+        case 67: panel.invertMarks() // Num*
         case 101: // F9
             if shift { openTerminal() } else { showTerminal() }
         case 109: openWriter() // F10
@@ -469,6 +482,7 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
     // MARK: Button and menu actions
 
     @objc private func favoritesClicked() { showFavoritesMenu() }
+    @objc private func exitClicked() { NSApp.terminate(nil) }
     @objc private func sizeClicked() { showInfo() }
     @objc private func viewClicked() { showPreview() }
     @objc private func editClicked() { edit(forceChoice: false) }
@@ -513,7 +527,10 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
     @objc func showSiteManager(_ sender: Any?) { openSiteManager(for: active) }
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
-        window?.attachedSheet == nil
+        guard window?.attachedSheet == nil else { return false }
+        // Ctrl shortcuts belong to the panels: in the terminal Ctrl+C stops a command, in a text box Ctrl+T swaps letters.
+        if menuItem.keyEquivalentModifierMask.contains(.control) { return window?.firstResponder is PanelTableView }
+        return true
     }
 
     // MARK: Messages
@@ -527,7 +544,7 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
         }
     }
 
-    private func showError(_ message: String, title: String? = nil) {
+    func showError(_ message: String, title: String? = nil) {
         guard let window else { return }
         guard window.attachedSheet == nil else {
             showToast(message)
@@ -541,7 +558,7 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
         alert.beginSheetModal(for: window)
     }
 
-    private func present(_ alert: NSAlert, handler: @escaping (Int) -> Void) {
+    func present(_ alert: NSAlert, handler: @escaping (Int) -> Void) {
         guard let window else { return }
         alert.beginSheetModal(for: window) { response in
             handler(response.rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue)
@@ -549,7 +566,7 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
     }
 
     /// macOS only binds Esc to a button titled exactly "Cancel", so translated titles need it set by hand.
-    private func addCancel(to alert: NSAlert) {
+    func addCancel(to alert: NSAlert) {
         alert.addButton(withTitle: L10n.t("common.cancel")).keyEquivalent = "\u{1b}"
     }
 
@@ -781,7 +798,7 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
 
     // MARK: Queue
 
-    private func startQueueTimer() {
+    func startQueueTimer() {
         updateQueue()
         guard queueTimer == nil else { return }
         queueTimer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in self?.updateQueue() }
@@ -1560,7 +1577,7 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
 
     // MARK: F7, F8, Shift+F6
 
-    private func askForName(title: String, value: String, confirm: String, completion: @escaping (String) -> Void) {
+    func askForName(title: String, value: String, confirm: String, completion: @escaping (String) -> Void) {
         let alert = NSAlert()
         alert.messageText = title
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 320, height: 24))
@@ -1575,7 +1592,7 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
         }
     }
 
-    private func run(_ panel: PanelController, select: String? = nil, work: @escaping () throws -> Void) {
+    func run(_ panel: PanelController, select: String? = nil, work: @escaping () throws -> Void) {
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             do {
                 try work()
@@ -2015,7 +2032,7 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
 
     // MARK: Archives
 
-    private func blockedByArchive(_ panel: PanelController) -> Bool {
+    func blockedByArchive(_ panel: PanelController) -> Bool {
         guard panel.isInArchive else { return false }
         showToast(L10n.t("archive.readOnly"))
         return true

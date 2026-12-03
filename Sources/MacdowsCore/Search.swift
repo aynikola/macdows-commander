@@ -39,11 +39,11 @@ public struct SearchSummary {
 }
 
 /// Matches file names against the pattern list.
-struct NameMatcher {
+public struct NameMatcher {
     private let patterns: [String]
     private let caseSensitive: Bool
 
-    init(_ text: String, caseSensitive: Bool) {
+    public init(_ text: String, caseSensitive: Bool) {
         self.caseSensitive = caseSensitive
         patterns = text.split(whereSeparator: { ";,".contains($0) })
             .map { $0.trimmingCharacters(in: .whitespaces) }
@@ -60,7 +60,7 @@ struct NameMatcher {
         return caseSensitive ? composed : ContentMatcher.foldTurkish(composed)
     }
 
-    func matches(_ name: String) -> Bool {
+    public func matches(_ name: String) -> Bool {
         guard !patterns.isEmpty else { return true }
         let candidate = Self.fold(name, caseSensitive: caseSensitive)
         return patterns.contains { fnmatch($0, candidate, 0) == 0 }

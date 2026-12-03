@@ -204,6 +204,8 @@ final class PanelController: NSObject, NSTableViewDataSource, NSTableViewDelegat
     private var ascending = true
 
     private let header = NSView()
+    private let tabBar = NSStackView()
+    private lazy var tabBarHeight = tabBar.heightAnchor.constraint(equalToConstant: 0)
     private let badge = NSTextField(labelWithString: "")
     private let pathLabel = NSTextField(labelWithString: "")
     private let status = NSTextField(labelWithString: "")
@@ -341,11 +343,22 @@ final class PanelController: NSObject, NSTableViewDataSource, NSTableViewDelegat
         status.lineBreakMode = .byTruncatingTail
         status.translatesAutoresizingMaskIntoConstraints = false
 
+        tabBar.orientation = .horizontal
+        tabBar.spacing = 3
+        tabBar.alignment = .centerY
+        tabBar.edgeInsets = NSEdgeInsets(top: 0, left: 4, bottom: 0, right: 4)
+        tabBar.translatesAutoresizingMaskIntoConstraints = false
+        tabBar.isHidden = true
+        view.addSubview(tabBar)
         view.addSubview(header)
         view.addSubview(scroll)
         view.addSubview(status)
         NSLayoutConstraint.activate([
-            header.topAnchor.constraint(equalTo: view.topAnchor, constant: 2),
+            tabBar.topAnchor.constraint(equalTo: view.topAnchor, constant: 2),
+            tabBar.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 2),
+            tabBar.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -2),
+            tabBarHeight,
+            header.topAnchor.constraint(equalTo: tabBar.bottomAnchor),
             header.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 2),
             header.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -2),
             header.heightAnchor.constraint(equalToConstant: 32),
@@ -556,6 +569,7 @@ final class PanelController: NSObject, NSTableViewDataSource, NSTableViewDelegat
                     }
                     self.path = newPath
                     self.all = entries
+                    self.rememberTab()
                     self.isLoading = false
                     self.watchFolder()
                     self.rebuild(keeping: select)
@@ -722,6 +736,147 @@ final class PanelController: NSObject, NSTableViewDataSource, NSTableViewDelegat
         table.reloadData()
         updateStatus()
         onMarksChange?()
+    }
+
+    /// Num+ and Num-: marks or unmarks the names that fit a mask like "*.jpg;*.png". Folders only when asked.
+    func mark(matching mask: String, folders: Bool, on: Bool) {
+        let matcher = NameMatcher(mask, caseSensitive: false)
+        for entry in rows where entry.name != ".." && (folders || !entry.isDirectory) && matcher.matches(entry.name) {
+            if on { marked.insert(entry.name) } else { marked.remove(entry.name) }
+        }
+        marksChanged()
+    }
+
+    /// Num*: files that were marked are unmarked and the others marked. Folders stay as they are.
+    func invertMarks() {
+        for entry in rows where entry.name != ".." && !entry.isDirectory {
+            if marked.contains(entry.name) { marked.remove(entry.name) } else { marked.insert(entry.name) }
+        }
+        marksChanged()
+    }
+
+    /// Marks every file with the extension of the one under the cursor.
+    func markSameExtension() {
+        guard let cursor = cursorEntry, cursor.name != "..", !cursor.isDirectory else { return }
+        let ext = (cursor.name as NSString).pathExtension.lowercased()
+        for entry in rows where !entry.isDirectory && (entry.name as NSString).pathExtension.lowercased() == ext {
+            marked.insert(entry.name)
+        }
+        marksChanged()
+    }
+
+    private func marksChanged() {
+        table.reloadData()
+        updateStatus()
+        onMarksChange?()
+    }
+
+    // MARK: Tabs
+
+    /// One folder tab. A tab opened inside an archive keeps the folder the archive is in.
+    struct FolderTab {
+        var site: Site?
+        var source: FileSource
+        var path: String
+    }
+
+    /// Empty while the panel has a single folder: the tab row only shows from the second tab.
+    private(set) var tabs: [FolderTab] = []
+    private(set) var tabIndex = 0
+
+    private var currentTab: FolderTab {
+        var outer = archiveReturn
+        while let previous = outer?.previous { outer = previous }
+        if let outer { return FolderTab(site: outer.site, source: outer.source, path: outer.path) }
+        return FolderTab(site: site, source: source, path: path)
+    }
+
+    private func rememberTab() {
+        guard tabs.indices.contains(tabIndex) else { return }
+        tabs[tabIndex] = currentTab
+        refreshTabBar()
+    }
+
+    /// Ctrl+T: a new tab on the same folder.
+    func newTab() {
+        if tabs.isEmpty { tabs = [currentTab] }
+        tabs.insert(currentTab, at: tabIndex + 1)
+        tabIndex += 1
+        refreshTabBar()
+    }
+
+    /// Ctrl+W: closes the tab, unless it is the only one.
+    func closeTab() {
+        guard tabs.count > 1 else { return }
+        tabs.remove(at: tabIndex)
+        let next = min(tabIndex, tabs.count - 1)
+        if tabs.count == 1 {
+            let only = tabs[0]
+            tabs = []
+            tabIndex = 0
+            open(only)
+        } else {
+            tabIndex = next
+            open(tabs[next])
+        }
+        refreshTabBar()
+    }
+
+    /// Ctrl+Tab and Ctrl+Shift+Tab.
+    func switchTab(by step: Int) {
+        guard tabs.count > 1 else { return }
+        selectTab((tabIndex + step + tabs.count) % tabs.count)
+    }
+
+    func selectTab(_ index: Int) {
+        guard tabs.indices.contains(index), index != tabIndex else { return }
+        rememberTab()
+        tabIndex = index
+        open(tabs[index])
+        refreshTabBar()
+    }
+
+    private func open(_ tab: FolderTab) {
+        if tab.source === source, archiveReturn == nil {
+            load(path: tab.path, select: nil)
+        } else {
+            switchSource(site: tab.site, source: tab.source, path: tab.path, archive: nil, select: nil, completion: nil)
+        }
+    }
+
+    private func refreshTabBar() {
+        let shown = tabs.count > 1
+        tabBar.isHidden = !shown
+        tabBarHeight.constant = shown ? 24 : 0
+        tabBar.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        guard shown else { return }
+        for (index, tab) in tabs.enumerated() {
+            let name = tab.path == "/" ? "/" : PathUtil.lastComponent(tab.path)
+            let button = NSButton(title: (tab.site.map { $0.name + ": " } ?? "") + name, target: self, action: #selector(tabClicked(_:)))
+            button.bezelStyle = .recessed
+            button.setButtonType(.pushOnPushOff)
+            button.controlSize = .small
+            button.font = AppFont.interface(11, bold: index == tabIndex)
+            button.state = index == tabIndex ? .on : .off
+            button.tag = index
+            button.refusesFirstResponder = true
+            button.toolTip = (tab.site.map { $0.host + " " } ?? "") + tab.path + "\n" + L10n.t("tabs.tip")
+            button.lineBreakMode = .byTruncatingMiddle
+            button.widthAnchor.constraint(lessThanOrEqualToConstant: 160).isActive = true
+            tabBar.addArrangedSubview(button)
+        }
+    }
+
+    @objc private func tabClicked(_ sender: NSButton) {
+        // Option-click closes a tab, as a middle click does elsewhere.
+        if NSEvent.modifierFlags.contains(.option) {
+            if sender.tag != tabIndex { selectTab(sender.tag) }
+            closeTab()
+        } else {
+            selectTab(sender.tag)
+            sender.state = .on
+        }
+        table.window?.makeFirstResponder(table)
     }
 
     func clearMarks() {

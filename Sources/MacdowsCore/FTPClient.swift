@@ -2,7 +2,7 @@ import Foundation
 import CCurlShim
 
 /// FTP and FTPS through the libcurl that ships with macOS.
-public final class FTPClient: FileSource {
+public final class FTPClient: FileSource, PermissionChanging {
     public let isRemote = true
     private let site: Site
     private let password: String
@@ -290,4 +290,6 @@ public final class FTPClient: FileSource {
     public func removeFile(_ path: String) throws { try command(["DELE \(absolute(path))"]) }
     public func removeEmptyDirectory(_ path: String) throws { try command(["RMD \(absolute(path))"]) }
     public func rename(from: String, to: String) throws { try command(["RNFR \(absolute(from))", "RNTO \(absolute(to))"]) }
+    /// Many servers allow it, some refuse with 500 or 550.
+    public func setPermissions(_ path: String, mode: Int) throws { try command(["SITE CHMOD \(String(mode, radix: 8)) \(absolute(path))"]) }
 }

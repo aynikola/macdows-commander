@@ -108,6 +108,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         fileMenu.addItem(item(t("menu.search", []), #selector(MainWindowController.showSearch(_:)), "f"))
         fileMenu.addItem(item(t("menu.share", []), #selector(MainWindowController.shareClicked(_:)), String(UnicodeScalar(NSF11FunctionKey)!), []))
         fileMenu.addItem(.separator())
+        fileMenu.addItem(item(t("menu.multiRename", []), #selector(MainWindowController.multiRenameClicked(_:)), "m", .control))
+        fileMenu.addItem(item(t("menu.attributes2", []), #selector(MainWindowController.attributesClicked(_:))))
+        fileMenu.addItem(item(t("menu.split", []), #selector(MainWindowController.splitClicked(_:))))
+        fileMenu.addItem(item(t("menu.join", []), #selector(MainWindowController.joinClicked(_:))))
+        fileMenu.addItem(item(t("menu.sync", []), #selector(MainWindowController.syncClicked(_:)), "s", [.control, .shift]))
+        fileMenu.addItem(.separator())
         fileMenu.addItem(item(t("menu.print", []), Selector(("printCurrent:")), "p"))
         fileMenu.addItem(item(t("menu.close", []), #selector(NSWindow.performClose(_:)), "w"))
 
@@ -171,6 +177,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             languageMenu.addItem(entry)
         }
 
+        let markMenu = NSMenu(title: t("menu.mark", []))
+        markMenu.addItem(item(t("menu.markGroup", []), #selector(MainWindowController.markGroupClicked(_:)), "=", .control))
+        markMenu.addItem(item(t("menu.unmarkGroup", []), #selector(MainWindowController.unmarkGroupClicked(_:)), "-", .control))
+        markMenu.addItem(item(t("menu.invertMarks", []), #selector(MainWindowController.invertMarksClicked(_:)), "i", .control))
+        markMenu.addItem(item(t("menu.markSameExt", []), #selector(MainWindowController.markSameExtensionClicked(_:))))
+        markMenu.addItem(.separator())
+        markMenu.addItem(item(t("menu.copyNames", []), #selector(MainWindowController.copyNamesClicked(_:)), "c", .control))
+        markMenu.addItem(item(t("menu.copyPaths", []), #selector(MainWindowController.copyPathsClicked(_:)), "c", [.control, .shift]))
+        markMenu.addItem(.separator())
+        markMenu.addItem(item(t("menu.newTab", []), #selector(MainWindowController.newTabClicked(_:)), "t", .control))
+        markMenu.addItem(item(t("menu.closeTab", []), #selector(MainWindowController.closeTabClicked(_:)), "w", .control))
+        markMenu.addItem(item(t("menu.nextTab", []), #selector(MainWindowController.nextTabClicked(_:)), "\t", .control))
+        markMenu.addItem(item(t("menu.previousTab", []), #selector(MainWindowController.previousTabClicked(_:))))
+
         let helpMenu = NSMenu(title: t("menu.help", []))
         let f1 = String(UnicodeScalar(NSF1FunctionKey)!)
         helpMenu.addItem(item(t("menu.helpItem", []), #selector(showHelp(_:)), f1, .option, target: self))
@@ -183,7 +203,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         helpMenu.addItem(item(t("menu.github", []), #selector(openGitHub(_:)), target: self))
         helpMenu.addItem(item(t("menu.latest", []), #selector(openReleases(_:)), target: self))
 
-        for submenu in [appMenu, fileMenu, editMenu, viewMenu, languageMenu, helpMenu] {
+        for submenu in [appMenu, fileMenu, editMenu, markMenu, viewMenu, languageMenu, helpMenu] {
             let holder = NSMenuItem()
             holder.submenu = submenu
             main.addItem(holder)
