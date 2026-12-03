@@ -406,7 +406,7 @@
 "menu.theme.defaultDark" = "Varsayılan koyu";
 "menu.theme.light" = "Açık";
 "menu.theme.cream" = "Krem";
-"menu.theme.windowsCommander" = "Windows Commander";
+"menu.theme.windowsCommander" = "Klasik";
 "terminal.hints" = "İpuçları: Tab tamamlar · Yukarı ok: önceki komut · Ctrl+R: geçmişte ara\nCtrl+C: durdur · Ctrl+L: temizle · F9: panelin klasörüne git\nGit düğmeleri komutu yazar; add, commit, pull, push ve switch Enter bekler.";
 "terminal.gitWaits" = "Enter'a basınca çalışır";
 "rich.source" = "Kaynak ⌘⇧K";
@@ -667,3 +667,4 @@
 "menu.closeTab" = "Sekmeyi Kapat";
 "menu.nextTab" = "Sonraki Sekme";
 "menu.previousTab" = "Önceki Sekme (⌃⇧⇥)";
+"menu.licenses" = "Açık Kaynak Lisansları";

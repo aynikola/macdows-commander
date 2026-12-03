@@ -2,8 +2,8 @@
 # Builds "build/Macdows Commander.app" for both Apple Silicon and Intel Macs.
 set -euo pipefail
 
-VERSION="1.5"
-BUILD="7"
+VERSION="1.5.1"
+BUILD="8"
 
 cd "$(dirname "$0")/.."
 # Each architecture builds on its own, then lipo joins them into one program.
@@ -18,6 +18,7 @@ lipo -create -output "$APP/Contents/MacOS/MacdowsCommander" \
   "$(swift build -c release --triple arm64-apple-macosx13.0 --show-bin-path)/MacdowsCommander" \
   "$(swift build -c release --triple x86_64-apple-macosx13.0 --show-bin-path)/MacdowsCommander"
 cp -R Resources/*.lproj "$APP/Contents/Resources/"
+cp Resources/ThirdPartyLicenses.txt LICENSE "$APP/Contents/Resources/"
 
 # The help (Option+F1) is a page made from Manual.txt, with the clips in docs/videos (scripts/make-help-videos.sh).
 for LANG_CODE in en tr; do

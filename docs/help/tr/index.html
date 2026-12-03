@@ -15,6 +15,17 @@ body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 -apple-
 header { position:sticky; top:0; z-index:5; display:flex; gap:12px; align-items:center; padding:10px 20px; background:color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter:blur(12px); border-bottom:1px solid var(--line); }
 header strong { font-size:16px; white-space:nowrap; }
 header input { flex:1; max-width:420px; padding:7px 12px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--text); font:inherit; }
+header button { padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--text); font:inherit; font-size:13px; cursor:pointer; white-space:nowrap; }
+header button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+/* Shortcuts only: the tables, tight, with no clips or prose; also how the page prints. */
+body.keys-only figure, body.keys-only main > p, body.keys-only section.topic > p, body.keys-only section.topic:not(:has(table)) { display:none; }
+body.keys-only h2 { margin:18px 0 4px; font-size:16px; }
+body.keys-only table.keys th, body.keys-only table.keys td { padding:3px 12px 3px 0; }
+@media print {
+  header, nav { display:none; } .layout { display:block; }
+  figure, main > p, section.topic > p { display:none; }
+  table.keys tr { break-inside:avoid; }
+}
 header .other { margin-left:auto; color:var(--accent); text-decoration:none; white-space:nowrap; }
 .layout { display:grid; grid-template-columns:240px minmax(0, 1fr); max-width:1180px; margin:0 auto; }
 nav { position:sticky; top:56px; align-self:start; max-height:calc(100vh - 56px); overflow:auto; padding:18px 10px 40px 20px; font-size:13px; }
@@ -48,7 +59,7 @@ mark { background:#ffd54a; color:#000; border-radius:3px; }
 </style>
 </head>
 <body>
-<header><strong>Macdows Commander Yardım</strong><input id="q" type="search" placeholder="Yardımda ara…" autocomplete="off"><a class="other" href="../">English</a></header>
+<header><strong>Macdows Commander Yardım</strong><input id="q" type="search" placeholder="Yardımda ara…" autocomplete="off"><button id="mode" type="button" data-keys="Yalnız kısayollar" data-full="Videolu">Yalnız kısayollar</button><a class="other" href="../">English</a></header>
 <div class="layout">
 <nav><b>İçindekiler</b><a class="level1" href="#kısayollar">Kısayollar</a><a class="level2" href="#paneller">Paneller</a><a class="level2" href="#f-tuşları">F tuşları</a><a class="level2" href="#option-ile">Option ile</a><a class="level2" href="#program">Program</a><a class="level2" href="#dosya-zaten-varsa">Dosya zaten varsa</a><a class="level2" href="#belgeler-pages-word-excel-powerpoint">Belgeler (Pages, Word, Excel, PowerPoint)</a><a class="level2" href="#yazdırma-ve-dönüştürme">Yazdırma ve dönüştürme</a><a class="level2" href="#macdows-photo-magic-resim-önizlemesinde-düğmesi">Macdows Photo Magic (resim önizlemesinde ✨ düğmesi)</a><a class="level2" href="#f3-önizleme-resim">F3 önizleme (resim)</a><a class="level2" href="#f3-önizleme-video-ve-ses">F3 önizleme (video ve ses)</a><a class="level2" href="#f3-önizleme-html-ve-markdown">F3 önizleme (HTML ve Markdown)</a><a class="level2" href="#editör">Editör</a><a class="level1" href="#kullanım-kılavuzu">Kullanım kılavuzu</a><a class="level2" href="#sunucuya-bağlanma">Sunucuya bağlanma</a><a class="level2" href="#dosya-gönderme">Dosya gönderme</a><a class="level2" href="#editör-2">Editör</a><a class="level2" href="#hata-denetimi">Hata denetimi</a><a class="level2" href="#arşivler">Arşivler</a><a class="level2" href="#arama">Arama</a><a class="level2" href="#favoriler">Favoriler</a><a class="level2" href="#ssh-bağlantıları">SSH bağlantıları</a><a class="level2" href="#yapay-zekâ-yardımı">Yapay zekâ yardımı</a><a class="level2" href="#yazı-editörü">Yazı editörü</a><a class="level2" href="#fotoğraf-düzenleme">Fotoğraf düzenleme</a><a class="level2" href="#terminal">Terminal</a><a class="level2" href="#görünüm">Görünüm</a></nav>
 <main>
@@ -178,6 +189,18 @@ videos.forEach(video => {
   watcher.observe(video);
   video.addEventListener("click", () => video.paused ? video.play() : video.pause());
 });
+
+// Shortcuts only: one click shows just the key tables, remembered for the next visit.
+const mode = document.getElementById("mode");
+function setKeysOnly(on) {
+  document.body.classList.toggle("keys-only", on);
+  mode.setAttribute("aria-pressed", on ? "true" : "false");
+  mode.textContent = on ? mode.dataset.full : mode.dataset.keys;
+  videos.forEach(video => on ? video.pause() : null);
+  try { localStorage.setItem("help.keysOnly", on ? "1" : ""); } catch (e) {}
+}
+mode.addEventListener("click", () => setKeysOnly(!document.body.classList.contains("keys-only")));
+try { if (localStorage.getItem("help.keysOnly") || location.hash === "#keys") setKeysOnly(true); } catch (e) {}
 
 // The search box hides the rows and topics that do not contain the words.
 const box = document.getElementById("q");

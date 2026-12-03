@@ -4,7 +4,7 @@ A native two-panel file manager for macOS, in the spirit of Windows Commander. W
 
 **English** · [Türkçe](README.tr.md)
 
-**[⬇ Download for Mac (DMG, 5.9 MB)](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.5.dmg)** · macOS 13+, Apple Silicon and Intel · [all releases](https://github.com/aynikola/macdows-commander/releases) · **[📖 Help with videos](https://aynikola.github.io/macdows-commander/help/)**
+**[⬇ Download for Mac (DMG, 13.7 MB)](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.5.1.dmg)** · macOS 13+, Apple Silicon and Intel · [all releases](https://github.com/aynikola/macdows-commander/releases) · **[📖 Help with videos](https://aynikola.github.io/macdows-commander/help/)**
 
 ![Macdows Commander: file panels, terminal, code editor and image tool](docs/images/hero.jpg)
 
@@ -105,18 +105,18 @@ A terminal under the panels, with a row of Git buttons. Commands that only look 
 
 ### Themes
 
-Default dark, Light, Cream and Windows Commander, from the View menu, with a choice of fonts and sizes.
+Default dark, Light, Cream and Classic, from the View menu, with a choice of fonts and sizes.
 
 | | |
 |---|---|
 | ![Default dark theme](docs/images/theme-default-dark.jpg) | ![Light theme](docs/images/theme-light.jpg) |
-| ![Cream theme](docs/images/theme-cream.jpg) | ![Windows Commander theme](docs/images/theme-windows-commander.jpg) |
+| ![Cream theme](docs/images/theme-cream.jpg) | ![Classic theme](docs/images/theme-windows-commander.jpg) |
 
 Press `⌥F1` in the app for every shortcut and the manual, in English or Turkish.
 
 ## Download
 
-[Download the DMG](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.5.dmg), open it and drag **Macdows Commander** onto the **Applications** folder next to it. It runs on Apple Silicon and Intel Macs with macOS 13 or newer. A zip of the app is also on the [Releases](https://github.com/aynikola/macdows-commander/releases/latest) page.
+[Download the DMG](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.5.1.dmg), open it and drag **Macdows Commander** onto the **Applications** folder next to it. It runs on Apple Silicon and Intel Macs with macOS 13 or newer. A zip of the app is also on the [Releases](https://github.com/aynikola/macdows-commander/releases/latest) page.
 
 The app isn't signed by an Apple developer account yet, so macOS asks once before opening it:
 
@@ -146,7 +146,7 @@ The tests against live servers are skipped unless `MC_TEST_DIR` is set. See `scr
 
 ## Built with
 
-[SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) for the terminal and [libwebp](https://github.com/SDWebImage/libwebp-Xcode) for saving WebP.
+[SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) for the terminal and [libwebp](https://github.com/SDWebImage/libwebp-Xcode) for saving WebP. Their licenses are in the app under Help → Open Source Licenses.
 
 The screenshots use a sample folder and made-up servers. The photo is [Pink mountain sunset](https://commons.wikimedia.org/wiki/File:Altm%C3%BCnster_-_Pink_mountain_sunset.jpg) by simon, under CC0.
 

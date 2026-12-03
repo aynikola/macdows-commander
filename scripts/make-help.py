@@ -37,8 +37,8 @@ CLIPS = {
 }
 
 TEXT = {
-    "en": {"title": "Macdows Commander Help", "search": "Search the help…", "contents": "Contents", "other": "Türkçe", "none": "Nothing found."},
-    "tr": {"title": "Macdows Commander Yardım", "search": "Yardımda ara…", "contents": "İçindekiler", "other": "English", "none": "Bir şey bulunamadı."},
+    "en": {"title": "Macdows Commander Help", "search": "Search the help…", "contents": "Contents", "other": "Türkçe", "none": "Nothing found.", "keys": "Shortcuts only", "full": "With videos"},
+    "tr": {"title": "Macdows Commander Yardım", "search": "Yardımda ara…", "contents": "İçindekiler", "other": "English", "none": "Bir şey bulunamadı.", "keys": "Yalnız kısayollar", "full": "Videolu"},
 }
 
 LINK = re.compile(r"(https?://[^\s)]+)")
@@ -117,6 +117,8 @@ def build(lang, manual, video_base, other_link):
         search=text["search"],
         contents=text["contents"],
         none=text["none"],
+        keys=text["keys"],
+        full=text["full"],
         nav=nav,
         other=other,
         body="\n".join(out),
@@ -140,6 +142,17 @@ body {{ margin:0; background:var(--bg); color:var(--text); font:15px/1.55 -apple
 header {{ position:sticky; top:0; z-index:5; display:flex; gap:12px; align-items:center; padding:10px 20px; background:color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter:blur(12px); border-bottom:1px solid var(--line); }}
 header strong {{ font-size:16px; white-space:nowrap; }}
 header input {{ flex:1; max-width:420px; padding:7px 12px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--text); font:inherit; }}
+header button {{ padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--text); font:inherit; font-size:13px; cursor:pointer; white-space:nowrap; }}
+header button[aria-pressed="true"] {{ background:var(--accent); border-color:var(--accent); color:#fff; }}
+/* Shortcuts only: the tables, tight, with no clips or prose; also how the page prints. */
+body.keys-only figure, body.keys-only main > p, body.keys-only section.topic > p, body.keys-only section.topic:not(:has(table)) {{ display:none; }}
+body.keys-only h2 {{ margin:18px 0 4px; font-size:16px; }}
+body.keys-only table.keys th, body.keys-only table.keys td {{ padding:3px 12px 3px 0; }}
+@media print {{
+  header, nav {{ display:none; }} .layout {{ display:block; }}
+  figure, main > p, section.topic > p {{ display:none; }}
+  table.keys tr {{ break-inside:avoid; }}
+}}
 header .other {{ margin-left:auto; color:var(--accent); text-decoration:none; white-space:nowrap; }}
 .layout {{ display:grid; grid-template-columns:240px minmax(0, 1fr); max-width:1180px; margin:0 auto; }}
 nav {{ position:sticky; top:56px; align-self:start; max-height:calc(100vh - 56px); overflow:auto; padding:18px 10px 40px 20px; font-size:13px; }}
@@ -173,7 +186,7 @@ mark {{ background:#ffd54a; color:#000; border-radius:3px; }}
 </style>
 </head>
 <body>
-<header><strong>{title}</strong><input id="q" type="search" placeholder="{search}" autocomplete="off">{other}</header>
+<header><strong>{title}</strong><input id="q" type="search" placeholder="{search}" autocomplete="off"><button id="mode" type="button" data-keys="{keys}" data-full="{full}">{keys}</button>{other}</header>
 <div class="layout">
 <nav><b>{contents}</b>{nav}</nav>
 <main>
@@ -194,6 +207,18 @@ videos.forEach(video => {{
   watcher.observe(video);
   video.addEventListener("click", () => video.paused ? video.play() : video.pause());
 }});
+
+// Shortcuts only: one click shows just the key tables, remembered for the next visit.
+const mode = document.getElementById("mode");
+function setKeysOnly(on) {{
+  document.body.classList.toggle("keys-only", on);
+  mode.setAttribute("aria-pressed", on ? "true" : "false");
+  mode.textContent = on ? mode.dataset.full : mode.dataset.keys;
+  videos.forEach(video => on ? video.pause() : null);
+  try {{ localStorage.setItem("help.keysOnly", on ? "1" : ""); }} catch (e) {{}}
+}}
+mode.addEventListener("click", () => setKeysOnly(!document.body.classList.contains("keys-only")));
+try {{ if (localStorage.getItem("help.keysOnly") || location.hash === "#keys") setKeysOnly(true); }} catch (e) {{}}
 
 // The search box hides the rows and topics that do not contain the words.
 const box = document.getElementById("q");

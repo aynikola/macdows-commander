@@ -35,6 +35,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     @objc private func showHelp(_ sender: Any?) { HelpWindowController.show() }
     @objc private func openGitHub(_ sender: Any?) { NSWorkspace.shared.open(AppVersion.repository) }
+    /// The notices the open source parts ask to go with every copy.
+    @objc private func showLicenses(_ sender: Any?) {
+        guard let url = Bundle.main.url(forResource: "ThirdPartyLicenses", withExtension: "txt") else { return }
+        NSWorkspace.shared.open(url)
+    }
     @objc private func openReleases(_ sender: Any?) { NSWorkspace.shared.open(AppVersion.releases) }
 
     /// The standard panel, with the GitHub page as a link under the version.
@@ -201,6 +206,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         helpMenu.addItem(helpAlternate)
         helpMenu.addItem(.separator())
         helpMenu.addItem(item(t("menu.github", []), #selector(openGitHub(_:)), target: self))
+        helpMenu.addItem(item(t("menu.licenses", []), #selector(showLicenses(_:)), target: self))
         helpMenu.addItem(item(t("menu.latest", []), #selector(openReleases(_:)), target: self))
 
         for submenu in [appMenu, fileMenu, editMenu, markMenu, viewMenu, languageMenu, helpMenu] {

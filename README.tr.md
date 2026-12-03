@@ -4,7 +4,7 @@ macOS için Windows Commander ruhunda, iki panelli yerel dosya yöneticisi. Swif
 
 [English](README.md) · **Türkçe**
 
-**[⬇ Mac için indir (DMG, 5.9 MB)](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.5.dmg)** · macOS 13+, Apple Silicon ve Intel · [tüm sürümler](https://github.com/aynikola/macdows-commander/releases) · **[📖 Videolu yardım](https://aynikola.github.io/macdows-commander/help/tr/)**
+**[⬇ Mac için indir (DMG, 13.7 MB)](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.5.1.dmg)** · macOS 13+, Apple Silicon ve Intel · [tüm sürümler](https://github.com/aynikola/macdows-commander/releases) · **[📖 Videolu yardım](https://aynikola.github.io/macdows-commander/help/tr/)**
 
 ![Macdows Commander: dosya panelleri, terminal, kod editörü ve resim aracı](docs/images/hero.jpg)
 
@@ -105,18 +105,18 @@ Panellerin altında terminal ve Git düğmeleri. Sadece bakan komutlar hemen ça
 
 ### Temalar
 
-Görünüm menüsünden Varsayılan koyu, Açık, Krem ve Windows Commander; font ve boyut seçimi de orada.
+Görünüm menüsünden Varsayılan koyu, Açık, Krem ve Klasik; font ve boyut seçimi de orada.
 
 | | |
 |---|---|
 | ![Varsayılan koyu tema](docs/images/theme-default-dark.jpg) | ![Açık tema](docs/images/theme-light.jpg) |
-| ![Krem tema](docs/images/theme-cream.jpg) | ![Windows Commander teması](docs/images/theme-windows-commander.jpg) |
+| ![Krem tema](docs/images/theme-cream.jpg) | ![Klasik tema](docs/images/theme-windows-commander.jpg) |
 
 Tüm kısayollar ve kılavuz için uygulamada `⌥F1`'e basın; Türkçe ve İngilizce vardır.
 
 ## İndirme
 
-[DMG'yi indirin](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.5.dmg), açın ve **Macdows Commander**'ı yanındaki **Applications** (Uygulamalar) klasörünün üstüne sürükleyin. macOS 13 veya üstündeki Apple Silicon ve Intel Mac'lerde çalışır. Uygulamanın zip'i de [Releases](https://github.com/aynikola/macdows-commander/releases/latest) sayfasında.
+[DMG'yi indirin](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.5.1.dmg), açın ve **Macdows Commander**'ı yanındaki **Applications** (Uygulamalar) klasörünün üstüne sürükleyin. macOS 13 veya üstündeki Apple Silicon ve Intel Mac'lerde çalışır. Uygulamanın zip'i de [Releases](https://github.com/aynikola/macdows-commander/releases/latest) sayfasında.
 
 Uygulama henüz bir Apple geliştirici hesabıyla imzalı değil, bu yüzden macOS ilk açılışta bir kez sorar:
 
@@ -146,7 +146,7 @@ swift test
 
 ## Kullanılanlar
 
-Terminal için [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm), WebP kaydetmek için [libwebp](https://github.com/SDWebImage/libwebp-Xcode).
+Terminal için [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm), WebP kaydetmek için [libwebp](https://github.com/SDWebImage/libwebp-Xcode). Lisansları uygulamada Yardım → Açık Kaynak Lisansları altında.
 
 Ekran görüntülerinde örnek bir klasör ve uydurma sunucular kullanıldı. Fotoğraf: simon, [Pink mountain sunset](https://commons.wikimedia.org/wiki/File:Altm%C3%BCnster_-_Pink_mountain_sunset.jpg), CC0.
 

@@ -406,7 +406,7 @@
 "menu.theme.defaultDark" = "Default dark";
 "menu.theme.light" = "Light";
 "menu.theme.cream" = "Cream";
-"menu.theme.windowsCommander" = "Windows Commander";
+"menu.theme.windowsCommander" = "Classic";
 "terminal.hints" = "Tips: Tab completes · Up arrow: last command · Ctrl+R: search history\nCtrl+C: stop · Ctrl+L: clear · F9: go to the panel folder\nThe Git buttons type the command; add, commit, pull, push and switch wait for Enter.";
 "terminal.gitWaits" = "runs when you press Enter";
 "rich.source" = "Source ⌘⇧K";
@@ -667,3 +667,4 @@
 "menu.closeTab" = "Close Tab";
 "menu.nextTab" = "Next Tab";
 "menu.previousTab" = "Previous Tab (⌃⇧⇥)";
+"menu.licenses" = "Open Source Licenses";
