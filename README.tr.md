@@ -29,6 +29,8 @@ macOS için Windows Commander ruhunda, iki panelli yerel dosya yöneticisi. Swif
 - `Ctrl+Q` boyut ve bilgiyi diğer panelde gösterir, imleci takip eder; `⌥F3` imleçteki dosyayı orada önizler, listede okla gezdikçe değişir
 - `F12` diğer panelde yapay zekâ sohbeti açar; `Shift+F12` klasörü Finder'da gösterir
 
+![Dosya işaretleme, boyut ve bilgi, imleci takip eden önizleme](docs/gifs/tr-panels.gif)
+
 ### Windows Commander komutları
 
 - **Çoklu ad değiştirme** (`Ctrl+M`): `foto_[C]_[Y]-[M]-[D]` gibi kalıplar, bul-değiştir (düzenli ifade de) ve büyük-küçük harf; yeni adlar yazarken görünür
@@ -37,6 +39,12 @@ macOS için Windows Commander ruhunda, iki panelli yerel dosya yöneticisi. Swif
 - Her panelde **klasör sekmeleri**: `Ctrl+T`, `Ctrl+W`, `Ctrl+Tab`
 - **Öznitelik değiştirme**: izinler (FTP ve SSH'de de) ve dosya tarihi
 - Büyük dosyayı numaralı parçalara ve bir `.crc` dosyasına **bölme**, CRC kontrolüyle yeniden **birleştirme**
+
+| Çoklu ad değiştirme | Klasör eşitleme |
+|---|---|
+| ![Yazarken görünen yeni adlarla çoklu ad değiştirme](docs/gifs/tr-multi-rename.gif) | ![İki klasör karşılaştırılıyor, kopyalanacaklar okla gösteriliyor](docs/gifs/tr-sync.gif) |
+
+Diğer klipler **[yardımda](https://aynikola.github.io/macdows-commander/help/tr/)**.
 
 ### Sunucular
 
@@ -90,6 +98,8 @@ Videonun altından, seçtiğiniz saniyeden başlayan döngülü **GIF** yapın, 
 ### Yapay zekâ yardımı (F12 ve Write'ta)
 
 Diğer panelde bir yapay zekâyla sohbet edin ya da yazarken yardım alın: yazım düzeltme, iyileştirme, kısaltma, çeviri, devam ettirme. Ücretsiz seçenekler: Google Gemini, Groq, Cerebras, Mistral, GitHub Models ve OpenRouter'ın ücretsiz modelleri; hepsi ücretsiz bir anahtarla. Grok (xAI), Claude ve OpenAI uyumlu her sunucu da çalışır. Siz istemeden hiçbir şey gönderilmez; anahtarlar Anahtar Zinciri'nde kalır.
+
+![İmleçteki dosya hakkında tablo olarak biçimlenen yapay zekâ cevabı](docs/gifs/tr-ai-chat.gif)
 
 ### Dosya karşılaştırma
 

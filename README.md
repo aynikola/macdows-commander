@@ -29,6 +29,8 @@ A native two-panel file manager for macOS, in the spirit of Windows Commander. W
 - `Ctrl+Q` shows size and info in the other panel and follows the cursor; `⌥F3` previews the file under the cursor there as you arrow through the list
 - `F12` opens an AI chat in the other panel; `Shift+F12` shows the folder in Finder
 
+![Marking files, size and info, and a preview that follows the cursor](docs/gifs/en-panels.gif)
+
 ### Windows Commander commands
 
 - **Multi-rename** (`Ctrl+M`): masks such as `photo_[C]_[Y]-[M]-[D]`, find and replace (regular expressions too) and letter case, with the new names shown as you type
@@ -37,6 +39,12 @@ A native two-panel file manager for macOS, in the spirit of Windows Commander. W
 - **Folder tabs** in each panel: `Ctrl+T`, `Ctrl+W`, `Ctrl+Tab`
 - **Change attributes**: permissions (also on FTP and SSH) and file dates
 - **Split** a big file into numbered parts with a `.crc` file, and **join** them again with the CRC checked
+
+| Multi-rename | Synchronize folders |
+|---|---|
+| ![Multi-rename with the new names shown as you type](docs/gifs/en-multi-rename.gif) | ![Two folders compared, with arrows for what will be copied](docs/gifs/en-sync.gif) |
+
+More clips in the **[help](https://aynikola.github.io/macdows-commander/help/)**.
 
 ### Servers
 
@@ -90,6 +98,8 @@ Under a video, make a looping **GIF** from the second you choose, take a **scree
 ### AI help (F12, and in Write)
 
 Chat with an AI in the other panel, or let it help while you write: fix spelling, improve, shorten, translate, continue. Free choices: Google Gemini, Groq, Cerebras, Mistral, GitHub Models and OpenRouter's free models, each with a free key. Grok (xAI), Claude and any OpenAI-compatible server work too. Nothing is sent until you ask, and keys stay in the Keychain.
+
+![An AI answer formatted as a table, about the file at the cursor](docs/gifs/en-ai-chat.gif)
 
 ### Compare files
 
