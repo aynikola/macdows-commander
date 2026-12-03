@@ -23,10 +23,24 @@ enum L10n {
         }
     }
 
+    /// The Resources folder of the source tree, for tests and the help video recorder, which run outside the app bundle.
+    static var resourceRoot: URL? {
+        didSet { tables = [:] }
+    }
+
+    /// A file of one language: from `resourceRoot` when set, otherwise from the app bundle.
+    static func resource(_ name: String, _ type: String, language code: String) -> String? {
+        if let resourceRoot {
+            let url = resourceRoot.appendingPathComponent("\(code).lproj/\(name).\(type)")
+            return FileManager.default.fileExists(atPath: url.path) ? url.path : nil
+        }
+        return Bundle.main.path(forResource: name, ofType: type, inDirectory: nil, forLocalization: code)
+    }
+
     private static func table(_ code: String) -> [String: String] {
         if let loaded = tables[code] { return loaded }
         var loaded: [String: String] = [:]
-        if let path = Bundle.main.path(forResource: "Localizable", ofType: "strings", inDirectory: nil, forLocalization: code),
+        if let path = resource("Localizable", "strings", language: code),
            let values = NSDictionary(contentsOfFile: path) as? [String: String] {
             loaded = values
         }

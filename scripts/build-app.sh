@@ -19,6 +19,14 @@ lipo -create -output "$APP/Contents/MacOS/MacdowsCommander" \
   "$(swift build -c release --triple x86_64-apple-macosx13.0 --show-bin-path)/MacdowsCommander"
 cp -R Resources/*.lproj "$APP/Contents/Resources/"
 
+# The help (Option+F1) is a page made from Manual.txt, with the clips in docs/videos (scripts/make-help-videos.sh).
+for LANG_CODE in en tr; do
+  HELP="$APP/Contents/Resources/Help/$LANG_CODE"
+  mkdir -p "$HELP"
+  python3 scripts/make-help.py "$LANG_CODE" "Resources/$LANG_CODE.lproj/Manual.txt" "$HELP/index.html" "videos/"
+  [ -d "docs/videos/$LANG_CODE" ] && cp -R "docs/videos/$LANG_CODE" "$HELP/videos"
+done
+
 # The icon is drawn by a script, so it stays reproducible without image files in the repo.
 ICONSET="$(mktemp -d)/AppIcon.iconset"
 mkdir -p "$ICONSET"

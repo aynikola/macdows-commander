@@ -2,7 +2,10 @@ import Foundation
 
 /// The version comes from the app's Info.plist, which scripts/build-app.sh writes.
 enum AppVersion {
-    static var short: String? { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String }
+    /// Set by the help video recorder, which runs outside the app bundle.
+    static var override: String?
+
+    static var short: String? { override ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String }
 
     /// Where the code, the downloads and the issue list are.
     static let repository = URL(string: "https://github.com/aynikola/macdows-commander")!

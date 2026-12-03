@@ -5,6 +5,7 @@ Kodlar, indirmeler ve hata bildirimleri: https://github.com/aynikola/macdows-com
 Mac klavyede F tuşları parlaklık ve ses gibi işler yapıyorsa Fn ile birlikte basın. Sistem Ayarları > Klavye bölümünden F tuşlarını varsayılan yapabilirsiniz.
 
 ## Paneller
+@video panels
 Tab | Diğer panele geç
 Sol / Sağ ok | Sol veya sağ paneli etkinleştir
 Yukarı / Aşağı ok | İmleci taşı
@@ -33,13 +34,18 @@ Num + veya Ctrl+= | Kalıpla işaretle, örneğin *.jpg;*.png (İşaretle menüs
 Num - veya Ctrl+- | Kalıpla işaret kaldır
 Num * veya Ctrl+I | İşaretleri ters çevir (dosyalarda)
 ⌥ Num + | İmleçteki dosyayla aynı uzantılı dosyaları işaretle
+@video marking
 Ctrl+C / Ctrl+Shift+C | İşaretli dosyaların adlarını / tam yollarını panoya kopyala
 Ctrl+T / Ctrl+W | Yeni klasör sekmesi / sekmeyi kapat; sekme satırı ikinci sekmeden sonra görünür
 Ctrl+Tab / Ctrl+Shift+Tab | Sonraki / önceki sekme; ⌥ ile sekmeye tıklamak onu kapatır
+@video tabs
+@video multi-rename
 Ctrl+M | Çoklu ad değiştirme: [N] ad, [E] uzantı, [C] sayaç, [Y]-[M]-[D] tarih, bul-değiştir, büyük-küçük harf; yeni adlar yazarken listede görünür
+@video sync
 Ctrl+Shift+S | Klasörleri eşitle: iki paneldeki klasörleri (bu Mac veya sunucu) karşılaştırır, eksik ve yeni olanları kopyalar; hiçbir şey silinmez
 Dosya > Öznitelikleri Değiştir | İzinler (chmod, sunucuda da) ve bu Mac'te dosya tarihi; istenirse klasörlerin içindekiler de
 Dosya > Dosyayı Böl / Birleştir | Büyük dosyayı ad.001, ad.002… parçalarına ve bir .crc dosyasına böler; birleştirirken CRC'yi kontrol eder
+@video split
 
 ## F tuşları
 F1 | Favori klasörler
@@ -117,6 +123,8 @@ Katmanlar | Göz kutusu gizler; ▲ ▼ sıralar; opaklık ayarlanır
 ⌘S | PNG, JPG, WebP veya GIF olarak dışa aktar (katmanlar tek resme birleşir)
 
 ## F3 önizleme (resim)
+@video viewer
+@video pdf
 Sağ, Aşağı, Boşluk, Page Down | Sonraki resim
 Sol, Yukarı, Backspace, Page Up | Önceki resim
 Home / End | İlk / son resim
@@ -201,6 +209,7 @@ Başka sunucu üzerinden | Önce o sunucuyu kaydedin, sonra Şunun üzerinden al
 Parolayı boş bırakırsanız terminal sorar; tek kullanımlık kodlar için de bu uygundur.
 
 ## Yapay zekâ yardımı
+@video ai-chat
 F12 diğer panelde bir yapay zekâyla sohbet açar.
 Servisi seçip anahtarını yapıştırmak için Ayarlar'a basın (Dosya > Yapay Zekâ Ayarları… ya da Write'ta AI > Yapay Zekâ Ayarları da olur); oradaki bağlantı anahtarın alındığı sayfayı açar:
 Google Gemini | Ücretsiz katman, kart gerekmez: Google AI Studio'dan anahtar

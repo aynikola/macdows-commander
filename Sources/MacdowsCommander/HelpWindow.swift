@@ -1,8 +1,11 @@
 import AppKit
+import WebKit
 
 /// Option+F1. The text lives in Resources/<language>.lproj/Manual.txt, so translating it needs no code.
 /// Lines starting with "# " and "## " are headings, and "keys | meaning" lines form a two-column table.
-final class HelpWindowController: NSWindowController, NSWindowDelegate {
+/// scripts/build-app.sh turns it into a page with clips (Help/<language>/index.html); without that page,
+/// as when run from the source tree, the plain text is shown.
+final class HelpWindowController: NSWindowController, NSWindowDelegate, WKNavigationDelegate {
     private static var shared: HelpWindowController?
 
     static func show() {
@@ -17,7 +20,7 @@ final class HelpWindowController: NSWindowController, NSWindowDelegate {
     }
 
     private init() {
-        let window = EscapeWindow(contentRect: NSRect(x: 0, y: 0, width: 760, height: 760), styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
+        let window = EscapeWindow(contentRect: NSRect(x: 0, y: 0, width: Self.page() == nil ? 760 : 1060, height: 780), styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.title = L10n.t("help.title")
         window.center()
@@ -25,6 +28,18 @@ final class HelpWindowController: NSWindowController, NSWindowDelegate {
         super.init(window: window)
         window.delegate = self
 
+        if let page = Self.page() {
+            let configuration = WKWebViewConfiguration()
+            // The clips are silent and start as they scroll into view.
+            configuration.mediaTypesRequiringUserActionForPlayback = []
+            let web = WKWebView(frame: .zero, configuration: configuration)
+            web.navigationDelegate = self
+            web.setValue(false, forKey: "drawsBackground")
+            web.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
+            window.contentView = web
+            window.makeFirstResponder(web)
+            return
+        }
         let scroll = NSTextView.scrollableTextView()
         if let text = scroll.documentView as? NSTextView {
             text.isEditable = false
@@ -38,6 +53,22 @@ final class HelpWindowController: NSWindowController, NSWindowDelegate {
 
     required init?(coder: NSCoder) { fatalError("Not used") }
 
+    /// The help page of the chosen language inside the app, English when there is none.
+    static func page() -> URL? {
+        for code in [L10n.language, "en"] {
+            if let url = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "Help/\(code)") { return url }
+        }
+        return nil
+    }
+
+    /// The page and its clips stay inside; web links open in the browser.
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
+        guard let url = navigationAction.request.url else { return decisionHandler(.cancel) }
+        if url.isFileURL { return decisionHandler(.allow) }
+        if ["http", "https", "mailto"].contains(url.scheme?.lowercased() ?? "") { NSWorkspace.shared.open(url) }
+        decisionHandler(.cancel)
+    }
+
     func windowWillClose(_ notification: Notification) {
         // The next opening picks up a changed language or text size.
         Self.shared = nil
@@ -45,7 +76,7 @@ final class HelpWindowController: NSWindowController, NSWindowDelegate {
 
     static func manualText() -> String {
         for code in [L10n.language, "en"] {
-            if let path = Bundle.main.path(forResource: "Manual", ofType: "txt", inDirectory: nil, forLocalization: code),
+            if let path = L10n.resource("Manual", "txt", language: code),
                let text = try? String(contentsOfFile: path, encoding: .utf8) {
                 return text
             }
@@ -58,7 +89,8 @@ final class HelpWindowController: NSWindowController, NSWindowDelegate {
         let size = AppFont.size
         let keyWidth: CGFloat = size * 15
         let body = AppFont.interface(size)
-        for line in manual.components(separatedBy: "\n") {
+        // "@video name" lines place a clip in the HTML help; this plain view leaves them out.
+        for line in manual.components(separatedBy: "\n") where !line.hasPrefix("@") {
             let style = NSMutableParagraphStyle()
             style.paragraphSpacing = 4
             if line.hasPrefix("## ") {

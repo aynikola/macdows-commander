@@ -5,6 +5,7 @@ The code, downloads and bug reports are at https://github.com/aynikola/macdows-c
 If F keys on your Mac change brightness or volume, press them with Fn. System Settings > Keyboard can make them standard function keys.
 
 ## Panels
+@video panels
 Tab | Switch to the other panel
 Left / Right arrow | Activate the left or right panel
 Up / Down arrow | Move the cursor
@@ -33,13 +34,18 @@ Num + or Ctrl+= | Mark by mask, such as *.jpg;*.png (Mark menu)
 Num - or Ctrl+- | Unmark by mask
 Num * or Ctrl+I | Invert the marks (on files)
 ⌥ Num + | Mark the files with the extension of the one at the cursor
+@video marking
 Ctrl+C / Ctrl+Shift+C | Copy the names / full paths of the marked files
 Ctrl+T / Ctrl+W | New folder tab / close the tab; the tab row shows from the second tab
 Ctrl+Tab / Ctrl+Shift+Tab | Next / previous tab; ⌥-click on a tab closes it
+@video tabs
+@video multi-rename
 Ctrl+M | Multi-rename: [N] name, [E] extension, [C] counter, [Y]-[M]-[D] date, find and replace, letter case; new names show in the list as you type
+@video sync
 Ctrl+Shift+S | Synchronize folders: compares the folders of the two panels (this Mac or a server) and copies what is missing or newer; nothing is deleted
 File > Change Attributes | Permissions (chmod, on servers too) and, on this Mac, the file date; optionally everything inside folders
 File > Split File / Join Files | Cuts a big file into name.001, name.002… and a .crc file; joining checks the CRC
+@video split
 
 ## F keys
 F1 | Favorite folders
@@ -117,6 +123,8 @@ Layers | The box hides one; ▲ ▼ reorder; opacity
 ⌘S | Export as PNG, JPG, WebP or GIF (layers are merged)
 
 ## F3 preview (images)
+@video viewer
+@video pdf
 Right, Down, Space, Page Down | Next image
 Left, Up, Backspace, Page Up | Previous image
 Home / End | First / last image
@@ -201,6 +209,7 @@ Through another server | First save that server, then pick it under Connect thro
 Leave the password empty and the terminal asks for it, which also suits one-time codes.
 
 ## AI help
+@video ai-chat
 F12 opens a chat with an AI in the other panel.
 Press Settings (also File > AI Settings…, or AI > AI Settings in Write) to choose the service and paste its key; the link there opens the page where the key is made:
 Google Gemini | Free tier, no card: a key from Google AI Studio
