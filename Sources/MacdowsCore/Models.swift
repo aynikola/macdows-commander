@@ -117,8 +117,11 @@ public struct Site: Codable, Equatable {
     public var keyFile: String?
     /// SSH: another saved server to pass through, for machines that only accept certain addresses.
     public var jumpSiteID: UUID?
+    /// SSH: a command to run in the terminal instead of building one from the fields above, such as `ssh -p 2222 root@host`.
+    /// Optional so servers saved earlier still load.
+    public var command: String?
 
-    public init(id: UUID = UUID(), name: String, proto: SiteProtocol = .ftp, host: String = "", port: Int? = nil, user: String = "", path: String = "/", mode: ConnectionMode = .auto, encoding: NameEncoding = .auto, parallel: Int = 2, verifyTLS: Bool = true, keyFile: String? = nil, jumpSiteID: UUID? = nil) {
+    public init(id: UUID = UUID(), name: String, proto: SiteProtocol = .ftp, host: String = "", port: Int? = nil, user: String = "", path: String = "/", mode: ConnectionMode = .auto, encoding: NameEncoding = .auto, parallel: Int = 2, verifyTLS: Bool = true, keyFile: String? = nil, jumpSiteID: UUID? = nil, command: String? = nil) {
         self.id = id
         self.name = name
         self.proto = proto
@@ -132,6 +135,18 @@ public struct Site: Codable, Equatable {
         self.verifyTLS = verifyTLS
         self.keyFile = keyFile
         self.jumpSiteID = jumpSiteID
+        self.command = command
+    }
+
+    /// The terminal can open it: an SSH server with an address, or one that has its own command.
+    public var canOpenTerminal: Bool {
+        proto == .ssh && (!host.isEmpty || !(command ?? "").trimmingCharacters(in: .whitespaces).isEmpty)
+    }
+
+    /// The command to run, when the server has one.
+    public var terminalCommand: String? {
+        let text = (command ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return proto == .ssh && !text.isEmpty ? text : nil
     }
 }
 

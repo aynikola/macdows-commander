@@ -110,6 +110,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         fileMenu.addItem(item(t("menu.compare", []), #selector(MainWindowController.compareClicked(_:)), String(UnicodeScalar(NSF2FunctionKey)!), .option))
         fileMenu.addItem(item(t("menu.mirror", []), #selector(MainWindowController.mirrorClicked(_:)), String(UnicodeScalar(NSF2FunctionKey)!), []))
         fileMenu.addItem(item(t("menu.sites", []), #selector(MainWindowController.showSiteManager(_:)), "k"))
+        fileMenu.addItem(item(t("menu.importServers", []), #selector(MainWindowController.importServersClicked(_:))))
         fileMenu.addItem(item(t("menu.search", []), #selector(MainWindowController.showSearch(_:)), "f"))
         fileMenu.addItem(item(t("menu.share", []), #selector(MainWindowController.shareClicked(_:)), String(UnicodeScalar(NSF11FunctionKey)!), []))
         fileMenu.addItem(.separator())

@@ -73,8 +73,8 @@ Shift+F9 | Ayrı Terminal penceresi
 ⌥F1 | Bu pencere (⌘? de açar)
 ⌥F5 | Sıkıştırıp diğer panele gönder
 ⌥F7 | Dosya ve içerik araması (⌘F de açar)
-⌥F9 | Kayıtlı sunucular (FTP, FTPS, SFTP): etkin paneli bağlar, 1-9 ile seçilir
-⌥F10 | Terminal bağlantıları: kayıtlı SSH sunucuları ve bu Mac, alttaki terminal için
+⌥F9 | Kayıtlı FTP ve FTPS sunucuları: etkin paneli bağlar, 1-9 ile seçilir
+⌥F10 | Kayıtlı SSH sunucuları: seçince o sunucunun terminali, Macdows penceresinin yanında kendi penceresinde hemen bağlanır. ⌥ basılıyken seçerseniz dosyaları panelde (SFTP) açar
 
 ## Program
 ⌘K | Sunucu listesi ve bağlanma
@@ -201,7 +201,9 @@ Enter ile zip, tar, tar.gz, tgz, tbz, txz veya gz dosyasının içine girilir. �
 Üstteki yıldız etkin klasörü favorilere ekler veya çıkarır. F1 listeyi açar, 1-9 ile seçilir.
 
 ## SSH bağlantıları
-⌥F10 veya Terminal düğmesi kayıtlı SSH sunucularını listeler; 1-9 ile seçilir. Alttaki terminalde açılır ve F9'a basana kadar orada kalır. Tik işareti o bağlantının açık olduğunu gösterir.
+SSH ⌥F10 düğmesi kayıtlı SSH sunucularını listeler; 1-9 ile seçilir. Seçilen sunucu için yeni bir terminal penceresi açılır ve hemen bağlanır. Pencereler Macdows penceresinin sağ kenarına, sonrakiler de birbirine yapışık dizilir; yer kalmazsa sola geçer. Sonra her biri kendi başına taşınır, boyutlandırılır ve kapatılır. Aynı sunucu zaten açıksa o pencere öne gelir. Tik işareti o bağlantının açık olduğunu gösterir. Bu Mac'in kendi terminali F9'dur.
+
+Sunucu kaydında şifre, anahtar dosyası (.pem) ya da doğrudan komut yazabilirsiniz: komut doluysa terminal, örneğin ssh -p 2222 root@sunucu, yukarıdaki alanlar yerine onu çalıştırır. Dosya > Sunucuları Bu Mac'ten İçe Aktar, ~/.ssh/config, known_hosts ve komut geçmişindeki SSH sunucularını şifresiz olarak listeye ekler; kayıtlı olanlara dokunmaz.
 Sunucu listesinde (⌘K) SSH seçip girişi ayarlayın:
 Parola | Parola alanına yazın.
 .pem anahtar | Anahtar dosyası alanından seçin. Başkaları okuyabiliyorsa izni 600 yapılır, yoksa ssh kabul etmez. Anahtarın parolası parola alanına yazılır.

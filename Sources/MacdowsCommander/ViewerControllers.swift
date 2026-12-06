@@ -10,6 +10,8 @@ struct ViewerItem {
     let size: Int64
     /// Where Save As starts. Nil for a file on a server.
     var localFolder: String? = nil
+    /// The path shown under the title: the whole path, with the server's name in front on a server.
+    var displayPath: String = ""
     let fetch: (@escaping (URL?) -> Void) -> Void
 }
 
@@ -159,6 +161,7 @@ final class ImageViewerController: NSWindowController, NSWindowDelegate, NSTextF
         OpenDocuments.add(self)
         build(in: window)
         buildThumbs()
+        ViewerChrome.installShare(on: window, target: self, action: #selector(shareClicked(_:)))
         show(index: start)
     }
 
@@ -391,6 +394,7 @@ final class ImageViewerController: NSWindowController, NSWindowDelegate, NSTextF
         let current = generation
         let item = items[index]
         onIndexChange?(item.name)
+        ViewerChrome.setPath(item, on: window)
         for (position, thumb) in thumbs.enumerated() {
             thumb.layer?.borderWidth = position == index ? 2 : 0
         }
@@ -564,6 +568,19 @@ final class ImageViewerController: NSWindowController, NSWindowDelegate, NSTextF
         alert.beginSheetModal(for: window) { answer($0 == .alertFirstButtonReturn) }
     }
 
+    /// Shares the file; a picture changed since it was saved is shared as it looks now.
+    @objc func shareClicked(_ sender: NSButton) {
+        let item = items[index]
+        if isDirty, let image = session?.current, let url = ViewerChrome.temporaryPNG(image, named: item.name) {
+            ViewerChrome.present([url], from: sender)
+            return
+        }
+        item.fetch { url in
+            guard let url else { return }
+            DispatchQueue.main.async { ViewerChrome.present([url], from: sender) }
+        }
+    }
+
     @objc func printCurrent(_ sender: Any?) {
         let item = items[index]
         applyTool()
@@ -699,17 +716,29 @@ final class TextViewerController: NSWindowController, NSWindowDelegate, WKNaviga
 
     var isShowingPage: Bool { webView?.isHidden == false }
 
-    init(name: String, detail: String, text: String, pageView: PageView? = nil) {
+    @objc private func shareClicked(_ sender: NSButton) {
+        guard let fileURL else { return }
+        ViewerChrome.present([fileURL], from: sender)
+    }
+
+    /// The file on this Mac that is shown (a server file's local copy), for the Share button.
+    private let fileURL: URL?
+
+    init(name: String, detail: String, text: String, pageView: PageView? = nil, path: String = "", fileURL: URL? = nil) {
         self.pageView = pageView
+        self.fileURL = fileURL
         let frame = NSRect(x: 0, y: 0, width: 960, height: 720)
         let window = KeyFirstWindow(contentRect: frame, styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.title = "\(name) — \(detail)"
+        window.subtitle = path.isEmpty ? name : path
+        if let fileURL, !path.contains(" · ") { window.representedURL = fileURL }
         Theme.apply(to: window)
         textScroll = ViewerTextView.scrollableTextView()
         super.init(window: window)
         window.delegate = self
         window.center()
+        ViewerChrome.installShare(on: window, target: self, action: #selector(shareClicked(_:)))
 
         // scrollableTextView gives a plain NSTextView, so build our own subclass inside it.
         let textView = ViewerTextView(frame: textScroll.bounds)

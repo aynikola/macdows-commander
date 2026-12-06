@@ -48,6 +48,7 @@ final class MediaViewerController: NSWindowController, NSWindowDelegate {
         window.delegate = self
         build(in: window)
         window.center()
+        ViewerChrome.installShare(on: window, target: self, action: #selector(shareClicked(_:)))
         show(index: start)
     }
 
@@ -98,6 +99,13 @@ final class MediaViewerController: NSWindowController, NSWindowDelegate {
 
     private var player: AVPlayer? { playerView.player }
 
+    @objc private func shareClicked(_ sender: NSButton) {
+        items[index].fetch { url in
+            guard let url else { return }
+            DispatchQueue.main.async { ViewerChrome.present([url], from: sender) }
+        }
+    }
+
     private func show(index newIndex: Int) {
         guard newIndex >= 0, newIndex < items.count else { return }
         index = newIndex
@@ -111,6 +119,7 @@ final class MediaViewerController: NSWindowController, NSWindowDelegate {
         tools.isHidden = true
         status.stringValue = ""
         onIndexChange?(item.name)
+        ViewerChrome.setPath(item, on: window)
         item.fetch { [weak self] url in
             DispatchQueue.main.async {
                 guard let self, self.loadToken == token else { return }

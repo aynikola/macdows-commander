@@ -680,7 +680,7 @@ final class MainWindowTests: XCTestCase {
         XCTAssertLessThan(width, column.width)
     }
 
-    func testFTPMenuListsEveryServerAndTerminalMenuOnlySSH() {
+    func testFTPMenuHasOnlyFTPAndTerminalMenuOnlySSH() {
         let store = SiteStore()
         let saved = store.load()
         defer { store.save(saved) }
@@ -688,8 +688,9 @@ final class MainWindowTests: XCTestCase {
         store.save([ssh, Site(name: "FtpOnly", proto: .ftp, host: "f", user: "u")])
         let ftp = controller.ftpMenu().items.map(\.title)
         XCTAssertTrue(ftp.contains { $0.contains("FtpOnly") && $0.contains("u@f") }, "\(ftp)")
-        XCTAssertTrue(ftp.contains { $0.contains("Gecit") }, "\(ftp)")
-        XCTAssertEqual(controller.ftpMenu().items[1].keyEquivalent, "2")
+        XCTAssertFalse(ftp.contains { $0.contains("Gecit") }, "SSH servers are in the SSH list, not the FTP one: \(ftp)")
+        XCTAssertEqual(controller.ftpMenu().items[0].keyEquivalent, "1")
+        XCTAssertTrue(controller.terminalMenu().items.contains { $0.title.contains("Gecit") })
         XCTAssertFalse(controller.terminalMenu().items.contains { $0.title.contains("FtpOnly") }, "FTP has no shell")
         XCTAssertFalse(ftp.contains { $0.contains("Terminal") }, "no terminal entries in the FTP list")
     }
@@ -700,10 +701,19 @@ final class MainWindowTests: XCTestCase {
         defer { store.save(saved) }
         let hop = Site(name: "Gecit", proto: .ssh, host: "gate", user: "a")
         let target = Site(name: "Hacettepe", proto: .ssh, host: "h.example", user: "b", keyFile: "/k/lab.pem", jumpSiteID: hop.id)
-        store.save([hop, target, Site(name: "FtpOnly", proto: .ftp, host: "f")])
-        let titles = controller.terminalMenu().items.map(\.title)
+        let commandOnly = Site(name: "Elle", proto: .ssh, host: "", command: "ssh -p 2222 root@box")
+        store.save([hop, target, commandOnly, Site(name: "FtpOnly", proto: .ftp, host: "f")])
+        let menu = controller.terminalMenu()
+        let titles = menu.items.map(\.title)
         XCTAssertTrue(titles.contains { $0.contains("Hacettepe") && $0.contains("b@h.example") && $0.contains("lab.pem") && $0.contains("Gecit") }, "\(titles)")
+        XCTAssertTrue(titles.contains { $0.contains("Elle") && $0.contains("ssh -p 2222 root@box") }, "a server with its own command is listed: \(titles)")
         XCTAssertFalse(titles.contains { $0.contains("FtpOnly") }, "FTP has no shell")
-        XCTAssertEqual(controller.terminalMenu().items[1].keyEquivalent, "2")
+        // Every server with an address has a held-⌥ twin that opens its files in the panel.
+        let first = menu.items[0], twin = menu.items[1]
+        XCTAssertTrue(twin.isAlternate)
+        XCTAssertEqual(twin.keyEquivalentModifierMask, .option)
+        XCTAssertEqual(twin.keyEquivalent, first.keyEquivalent)
+        XCTAssertEqual(menu.items[2].keyEquivalent, "2")
+        XCTAssertEqual(menu.items.filter(\.isAlternate).count, 2, "none for the server that has only a command")
     }
 }

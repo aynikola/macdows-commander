@@ -16,6 +16,11 @@ extension NSView {
 /// The keyboard stays with the other panel, so the arrow keys keep moving the cursor and the pane follows.
 final class SidePaneView: NSView {
     var onClose: (() -> Void)?
+    /// Shows a Share button in the title bar while set; the view is the button, for the share menu to open under.
+    var onShare: ((NSView) -> Void)? {
+        didSet { shareButton.isHidden = onShare == nil }
+    }
+    private let shareButton = NSButton()
     private let titleLabel = NSTextField(labelWithString: "")
     private let hint = NSTextField(labelWithString: "")
     private let closeButton = NSButton()
@@ -41,7 +46,14 @@ final class SidePaneView: NSView {
         closeButton.target = self
         closeButton.action = #selector(closeClicked)
         closeButton.toolTip = "Esc"
-        let header = NSStackView(views: [titleLabel, hint, closeButton])
+        shareButton.image = NSImage(systemSymbolName: "square.and.arrow.up", accessibilityDescription: L10n.t("share.title"))
+        shareButton.isBordered = false
+        shareButton.contentTintColor = Theme.onAccent
+        shareButton.toolTip = L10n.t("share.title") + " (F11)"
+        shareButton.target = self
+        shareButton.action = #selector(shareClicked)
+        shareButton.isHidden = true
+        let header = NSStackView(views: [titleLabel, hint, shareButton, closeButton])
         header.translatesAutoresizingMaskIntoConstraints = false
         header.spacing = 8
         header.edgeInsets = NSEdgeInsets(top: 0, left: 10, bottom: 0, right: 8)
@@ -97,6 +109,7 @@ final class SidePaneView: NSView {
     }
 
     @objc private func closeClicked() { onClose?() }
+    @objc private func shareClicked() { onShare?(shareButton) }
 }
 
 /// Read-only text with a bold title and "label: value" lines.

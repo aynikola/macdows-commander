@@ -4,7 +4,7 @@ A native two-panel file manager for macOS, in the spirit of Windows Commander. W
 
 **English** · [Türkçe](README.tr.md)
 
-**[⬇ Download for Mac (DMG, 13.7 MB)](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.5.1.dmg)** · macOS 13+, Apple Silicon and Intel · [all releases](https://github.com/aynikola/macdows-commander/releases) · **[📖 Help with videos](https://aynikola.github.io/macdows-commander/help/)**
+**[⬇ Download for Mac (DMG, 14.0 MB)](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.5.2.dmg)** · macOS 13+, Apple Silicon and Intel · [all releases](https://github.com/aynikola/macdows-commander/releases) · **[📖 Help with videos](https://aynikola.github.io/macdows-commander/help/)**
 
 ![Macdows Commander: file panels, terminal, code editor and image tool](docs/images/hero.jpg)
 
@@ -48,7 +48,7 @@ More clips in the **[help](https://aynikola.github.io/macdows-commander/help/)**
 
 ### Servers
 
-FTP, FTPS, SFTP and SCP, with saved connections. SSH logins can use a password, a `.pem` key, or another server as a hop for machines that only accept certain addresses. Passwords are kept in the Keychain.
+FTP, FTPS, SFTP and SCP, with saved connections. SSH logins can use a password, a `.pem` key, or another server as a hop for machines that only accept certain addresses. A saved SSH server can also hold a direct command, such as `ssh -p 2222 root@host`. `⌥F10` lists the SSH servers and opens the one you pick in a terminal window of its own, connected at once; several windows line up against the Macdows window and can then be moved and resized freely. *File → Import Servers from this Mac* adds the SSH servers it finds in `~/.ssh/config`, `known_hosts` and the shell history, without passwords. Passwords are kept in the Keychain.
 
 ![Saved servers, one connecting through a gateway](docs/images/servers.jpg)
 
@@ -126,7 +126,7 @@ Press `⌥F1` in the app for every shortcut and the manual, in English or Turkis
 
 ## Download
 
-[Download the DMG](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.5.1.dmg), open it and drag **Macdows Commander** onto the **Applications** folder next to it. It runs on Apple Silicon and Intel Macs with macOS 13 or newer. A zip of the app is also on the [Releases](https://github.com/aynikola/macdows-commander/releases/latest) page.
+[Download the DMG](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.5.2.dmg), open it and drag **Macdows Commander** onto the **Applications** folder next to it. It runs on Apple Silicon and Intel Macs with macOS 13 or newer. A zip of the app is also on the [Releases](https://github.com/aynikola/macdows-commander/releases/latest) page.
 
 The app isn't signed by an Apple developer account yet, so macOS asks once before opening it:
 

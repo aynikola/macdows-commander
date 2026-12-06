@@ -668,3 +668,12 @@
 "menu.nextTab" = "Sonraki Sekme";
 "menu.previousTab" = "Önceki Sekme (⌃⇧⇥)";
 "menu.licenses" = "Açık Kaynak Lisansları";
+"share.title" = "Paylaş";
+"sites.command" = "Komut";
+"sites.commandHint" = "ssh -p 2222 root@ornek.com   (isteğe bağlı: doluysa terminal yukarıdakiler yerine bunu çalıştırır)";
+"ssh.filesInPanel" = "SFTP: dosyaları panelde aç";
+"ssh.filesHint" = "⌥ basılıyken sunucunun dosyaları terminal yerine panelde açılır (SFTP).";
+"menu.importServers" = "Sunucuları Bu Mac'ten İçe Aktar";
+"import.working" = "Bu Mac'te sunucular aranıyor…";
+"import.none" = "Yeni sunucu bulunamadı.";
+"import.done" = "%@ SSH sunucusu eklendi, şifresiz. ⌥F10 ile listelenir.";

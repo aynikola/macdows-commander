@@ -29,6 +29,8 @@ final class SiteManagerController: NSWindowController, NSTableViewDataSource, NS
     private let pathField = NSTextField()
     private let keyField = NSTextField()
     private let jumpPopup = NSPopUpButton()
+    private let commandField = NSTextField()
+    private var commandRow: NSGridRow?
     private var keyRow: NSGridRow?
     private var jumpRow: NSGridRow?
     private let modePopup = NSPopUpButton()
@@ -126,6 +128,7 @@ final class SiteManagerController: NSWindowController, NSTableViewDataSource, NS
             [label("sites.password"), passwordField],
             [label("sites.keyFile"), keyStack],
             [label("sites.jump"), jumpPopup],
+            [label("sites.command"), commandField],
             [label("sites.folder"), pathField],
             [label("sites.mode"), modePopup],
             [label("sites.encoding"), encodingPopup],
@@ -138,10 +141,13 @@ final class SiteManagerController: NSWindowController, NSTableViewDataSource, NS
         grid.column(at: 1).width = 400
         keyRow = grid.row(at: 5)
         jumpRow = grid.row(at: 6)
-        modeRow = grid.row(at: 8)
-        encodingRow = grid.row(at: 9)
-        verifyRow = grid.row(at: 11)
-        for index in [1, 6, 8, 9, 10] { grid.cell(atColumnIndex: 1, rowIndex: index).xPlacement = .leading }
+        commandRow = grid.row(at: 7)
+        modeRow = grid.row(at: 9)
+        encodingRow = grid.row(at: 10)
+        verifyRow = grid.row(at: 12)
+        commandField.placeholderString = L10n.t("sites.commandHint")
+        commandField.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
+        for index in [1, 6, 9, 10, 11] { grid.cell(atColumnIndex: 1, rowIndex: index).xPlacement = .leading }
 
         helpLabel.font = .systemFont(ofSize: 11)
         helpLabel.textColor = .secondaryLabelColor
@@ -206,6 +212,7 @@ final class SiteManagerController: NSWindowController, NSTableViewDataSource, NS
         passwordField.stringValue = passwords[site.id] ?? store.password(for: site.id)
         pathField.stringValue = site.path
         keyField.stringValue = site.keyFile ?? ""
+        commandField.stringValue = site.command ?? ""
         reloadJumpChoices(for: site)
         modePopup.selectItem(at: ConnectionMode.allCases.firstIndex(of: site.mode) ?? 0)
         encodingPopup.selectItem(at: NameEncoding.allCases.firstIndex(of: site.encoding) ?? 0)
@@ -229,6 +236,8 @@ final class SiteManagerController: NSWindowController, NSTableViewDataSource, NS
         let key = keyField.stringValue.trimmingCharacters(in: .whitespaces)
         site.keyFile = site.proto == .ssh && !key.isEmpty ? key : nil
         site.jumpSiteID = site.proto == .ssh ? jumpPopup.selectedItem?.representedObject as? UUID : nil
+        let command = commandField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        site.command = site.proto == .ssh && !command.isEmpty ? command : nil
         site.mode = ConnectionMode.allCases[modePopup.indexOfSelectedItem]
         site.encoding = NameEncoding.allCases[encodingPopup.indexOfSelectedItem]
         site.parallel = Int(parallelPopup.titleOfSelectedItem ?? "2") ?? 2
@@ -263,6 +272,7 @@ final class SiteManagerController: NSWindowController, NSTableViewDataSource, NS
         let proto = SiteProtocol.allCases[protoPopup.indexOfSelectedItem]
         keyRow?.isHidden = proto != .ssh
         jumpRow?.isHidden = proto != .ssh
+        commandRow?.isHidden = proto != .ssh
         modeRow?.isHidden = proto == .ssh
         encodingRow?.isHidden = proto == .ssh
         verifyRow?.isHidden = proto == .ftp || proto == .ssh

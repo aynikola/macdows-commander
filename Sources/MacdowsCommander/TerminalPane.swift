@@ -62,6 +62,14 @@ final class TerminalSession: LocalProcessTerminalViewDelegate {
         view.startProcess(executable: "/usr/bin/ssh", args: invocation.arguments, environment: Self.environment(extra: invocation.environment), execName: "ssh")
     }
 
+    /// Runs a command of the user's own, such as `ssh -p 2222 root@host`, through their login shell,
+    /// so PATH and the programs they use are what they expect.
+    func startCommand(_ command: String) {
+        let shell = Self.loginShell
+        isRunning = true
+        view.startProcess(executable: shell, args: ["-l", "-c", command], environment: Self.environment(), execName: (shell as NSString).lastPathComponent)
+    }
+
     /// Types a command at the prompt. `run` false leaves it there for Enter, and `back` puts the cursor that far from its end.
     @discardableResult
     func type(_ command: String, run: Bool, back: Int = 0) -> Bool {

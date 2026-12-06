@@ -4,7 +4,7 @@ macOS için Windows Commander ruhunda, iki panelli yerel dosya yöneticisi. Swif
 
 [English](README.md) · **Türkçe**
 
-**[⬇ Mac için indir (DMG, 13.7 MB)](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.5.1.dmg)** · macOS 13+, Apple Silicon ve Intel · [tüm sürümler](https://github.com/aynikola/macdows-commander/releases) · **[📖 Videolu yardım](https://aynikola.github.io/macdows-commander/help/tr/)**
+**[⬇ Mac için indir (DMG, 14.0 MB)](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.5.2.dmg)** · macOS 13+, Apple Silicon ve Intel · [tüm sürümler](https://github.com/aynikola/macdows-commander/releases) · **[📖 Videolu yardım](https://aynikola.github.io/macdows-commander/help/tr/)**
 
 ![Macdows Commander: dosya panelleri, terminal, kod editörü ve resim aracı](docs/images/hero.jpg)
 
@@ -48,7 +48,7 @@ Diğer klipler **[yardımda](https://aynikola.github.io/macdows-commander/help/t
 
 ### Sunucular
 
-Kayıtlı bağlantılarla FTP, FTPS, SFTP ve SCP. SSH girişi şifreyle, `.pem` anahtarla veya yalnızca belirli adresleri kabul eden makineler için başka bir sunucu üzerinden yapılabilir. Şifreler Anahtar Zinciri'nde tutulur.
+Kayıtlı bağlantılarla FTP, FTPS, SFTP ve SCP. SSH girişi şifreyle, `.pem` anahtarla veya yalnızca belirli adresleri kabul eden makineler için başka bir sunucu üzerinden yapılabilir. Kayıtlı bir SSH sunucusuna doğrudan komut da yazılabilir, örneğin `ssh -p 2222 root@sunucu`. `⌥F10` SSH sunucularını listeler ve seçileni kendi terminal penceresinde hemen bağlar; birden çok pencere Macdows penceresinin yanına dizilir, sonra serbestçe taşınır ve boyutlandırılır. *Dosya → Sunucuları Bu Mac'ten İçe Aktar* `~/.ssh/config`, `known_hosts` ve komut geçmişindeki SSH sunucularını şifresiz olarak ekler. Şifreler Anahtar Zinciri'nde tutulur.
 
 ![Kayıtlı sunucular, biri ara sunucu üzerinden](docs/images/servers.jpg)
 
@@ -126,7 +126,7 @@ Tüm kısayollar ve kılavuz için uygulamada `⌥F1`'e basın; Türkçe ve İng
 
 ## İndirme
 
-[DMG'yi indirin](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.5.1.dmg), açın ve **Macdows Commander**'ı yanındaki **Applications** (Uygulamalar) klasörünün üstüne sürükleyin. macOS 13 veya üstündeki Apple Silicon ve Intel Mac'lerde çalışır. Uygulamanın zip'i de [Releases](https://github.com/aynikola/macdows-commander/releases/latest) sayfasında.
+[DMG'yi indirin](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.5.2.dmg), açın ve **Macdows Commander**'ı yanındaki **Applications** (Uygulamalar) klasörünün üstüne sürükleyin. macOS 13 veya üstündeki Apple Silicon ve Intel Mac'lerde çalışır. Uygulamanın zip'i de [Releases](https://github.com/aynikola/macdows-commander/releases/latest) sayfasında.
 
 Uygulama henüz bir Apple geliştirici hesabıyla imzalı değil, bu yüzden macOS ilk açılışta bir kez sorar:
 

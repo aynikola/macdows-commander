@@ -1377,9 +1377,10 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
     @objc func shareClicked(_ sender: Any?) { shareFiles() }
 
     /// Marked files, or the one under the cursor. Files on a server are downloaded first.
-    func shareFiles() {
+    /// F11, or the Share button of the ⌥F3 pane, which shares only the file under the cursor.
+    func shareFiles(from anchor: NSView? = nil, onlyCursor: Bool = false) {
         let panel = active
-        let picked = panel.selection
+        let picked = onlyCursor ? panel.cursorEntry.map { $0.name == ".." ? [] : [$0] } ?? [] : panel.selection
         let files = panel.source.isRemote ? picked.filter { !$0.isDirectory } : picked
         guard !files.isEmpty else {
             showToast(L10n.t(picked.isEmpty ? "share.nothing" : "share.noRemoteFolders"))
@@ -1389,7 +1390,7 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
         var urls: [URL] = []
         func next(_ remaining: ArraySlice<FileEntry>) {
             guard let entry = remaining.first else {
-                present(share: urls)
+                present(share: urls, from: anchor)
                 return
             }
             localCopy(of: entry, in: panel) { url in
@@ -1402,12 +1403,12 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
         next(files[...])
     }
 
-    private func present(share urls: [URL]) {
+    private func present(share urls: [URL], from chosen: NSView? = nil) {
         if let presentShare {
             presentShare(urls)
             return
         }
-        guard let anchor = functionButtons.first(where: { $0.0 == "F11" })?.2 else { return }
+        guard let anchor = chosen ?? functionButtons.first(where: { $0.0 == "F11" })?.2 else { return }
         NSSharingServicePicker(items: urls).show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minY)
     }
 
@@ -1482,7 +1483,7 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
         let images = panel.rows.filter { !$0.isDirectory && isImage($0.name) }
         guard let index = images.firstIndex(where: { $0.name == entry.name }) else { return }
         let items = images.map { image in
-            ViewerItem(name: image.name, size: image.size, localFolder: panel.source.isRemote ? nil : panel.path) { [weak self, weak panel] done in
+            ViewerItem(name: image.name, size: image.size, localFolder: panel.source.isRemote ? nil : panel.path, displayPath: viewerPath(image, in: panel)) { [weak self, weak panel] done in
                 guard let self, let panel else { done(nil); return }
                 self.localCopy(of: image, in: panel, completion: done)
             }
@@ -1502,7 +1503,7 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
         let media = panel.rows.filter { !$0.isDirectory && MediaViewerController.isMedia($0.name) }
         guard let index = media.firstIndex(where: { $0.name == entry.name }) else { return }
         let items = media.map { file in
-            ViewerItem(name: file.name, size: file.size, localFolder: panel.source.isRemote ? nil : panel.path) { [weak self, weak panel] done in
+            ViewerItem(name: file.name, size: file.size, localFolder: panel.source.isRemote ? nil : panel.path, displayPath: viewerPath(file, in: panel)) { [weak self, weak panel] done in
                 guard let self, let panel else { done(nil); return }
                 if panel.source.isRemote { self.showToast(L10n.t("status.downloading", file.name)) }
                 self.localCopy(of: file, in: panel, completion: done)
@@ -1518,7 +1519,7 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
         let documents = panel.rows.filter { !$0.isDirectory && DocumentPreviewController.isDocument($0.name) }
         guard let index = documents.firstIndex(where: { $0.name == entry.name }) else { return }
         let items = documents.map { file in
-            ViewerItem(name: file.name, size: file.size, localFolder: panel.source.isRemote ? nil : panel.path) { [weak self, weak panel] done in
+            ViewerItem(name: file.name, size: file.size, localFolder: panel.source.isRemote ? nil : panel.path, displayPath: viewerPath(file, in: panel)) { [weak self, weak panel] done in
                 guard let self, let panel else { done(nil); return }
                 if panel.source.isRemote { self.showToast(L10n.t("status.downloading", file.name)) }
                 self.localCopy(of: file, in: panel, completion: done)
@@ -1541,13 +1542,20 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
             let page = TextViewerController.pageHTML(fileName: entry.name, text: text).map {
                 TextViewerController.PageView(html: $0, folder: panel.path, source: panel.source.isRemote ? panel.source : nil, queue: self.downloadQueue)
             }
-            let viewer = TextViewerController(name: entry.name, detail: detail, text: text, pageView: page)
+            let viewer = TextViewerController(name: entry.name, detail: detail, text: text, pageView: page, path: self.viewerPath(entry, in: panel), fileURL: url)
             viewer.onEdit = { [weak self, weak panel] in
                 guard let self, let panel else { return }
                 self.launchEditor(entry, in: panel)
             }
             self.track(viewer) { viewer.onClosed = $0 }
         }
+    }
+
+    /// The path shown in a preview window: the whole path, with the server's name in front on a server.
+    func viewerPath(_ entry: FileEntry, in panel: PanelController) -> String {
+        let path = PathUtil.join(panel.path, entry.name)
+        guard let site = panel.site else { return path }
+        return "\(site.name) · \(path)"
     }
 
     private func track(_ viewer: NSWindowController, setClosed: (@escaping () -> Void) -> Void) {
@@ -1818,10 +1826,11 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
 
     /// Saved SSH servers, the local shell, and a way to the server list.
     /// Option+F9: the saved servers, to browse in the active panel. The terminal has its own list on Option+F10.
+    /// ⌥F9: the FTP and FTPS servers, for a panel. SSH servers are in the ⌥F10 list, which opens their terminal.
     func ftpMenu() -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
-        let sites = store.load().filter { !$0.host.isEmpty }
+        let sites = store.load().filter { !$0.host.isEmpty && $0.proto != .ssh }
         for (index, site) in sites.enumerated() {
             var details = ["\(site.proto.badge)  " + (site.user.isEmpty ? site.host : "\(site.user)@\(site.host)")]
             if let key = site.keyFile, !key.isEmpty { details.append("🔑 " + (key as NSString).lastPathComponent) }
@@ -1857,6 +1866,12 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
 
     @objc private func ftpMenuChosen(_ item: NSMenuItem) {
         guard let id = item.representedObject as? UUID, let site = store.load().first(where: { $0.id == id }) else { return }
+        connectPanel(to: site)
+    }
+
+    /// Shows a saved server's files in the active panel.
+    private func connectPanel(to site: Site) {
+        let id = site.id
         let panel = active
         showToast(L10n.t("sites.connecting", site.name))
         let source = SourceFactory.make(site: site, password: store.password(for: id))
@@ -1877,14 +1892,15 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
         activate(panel)
     }
 
-    /// Option+F10: the shells to open in the bottom terminal: saved SSH servers and this Mac.
+    /// Option+F10: the saved SSH servers. A choice opens a terminal for it in a window beside this one, connected at once;
+    /// with ⌥ held it shows the server's files in the active panel instead. This Mac's own shell is the bottom pane.
     func terminalMenu() -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
-        let sites = store.load().filter { $0.proto == .ssh && !$0.host.isEmpty }
+        let sites = store.load().filter(\.canOpenTerminal)
         for (index, site) in sites.enumerated() {
-            let running = terminalPane.runningSession(for: .site(site.id)) != nil
-            var details = [site.user.isEmpty ? site.host : "\(site.user)@\(site.host)"]
+            let running = terminalWindows.contains { $0.site.id == site.id && $0.isRunning }
+            var details = [site.terminalCommand ?? (site.user.isEmpty ? site.host : "\(site.user)@\(site.host)")]
             if let key = site.keyFile, !key.isEmpty { details.append("🔑 " + (key as NSString).lastPathComponent) }
             if let hop = sites.first(where: { $0.id == site.jumpSiteID }) { details.append("→ " + hop.name) }
             let item = NSMenuItem(title: "\(site.name)    \(details.joined(separator: "  "))", action: #selector(sshMenuChosen(_:)), keyEquivalent: index < 9 ? String(index + 1) : "")
@@ -1893,11 +1909,23 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
             item.representedObject = site.id
             item.state = running ? .on : .off
             menu.addItem(item)
+            if !site.host.isEmpty {
+                let files = NSMenuItem(title: "\(site.name)    " + L10n.t("ssh.filesInPanel"), action: #selector(sshFilesChosen(_:)), keyEquivalent: index < 9 ? String(index + 1) : "")
+                files.keyEquivalentModifierMask = .option
+                files.isAlternate = true
+                files.target = self
+                files.representedObject = site.id
+                menu.addItem(files)
+            }
         }
         if sites.isEmpty {
             let empty = NSMenuItem(title: L10n.t("ssh.empty"), action: nil, keyEquivalent: "")
             empty.isEnabled = false
             menu.addItem(empty)
+        } else {
+            let hint = NSMenuItem(title: L10n.t("ssh.filesHint"), action: nil, keyEquivalent: "")
+            hint.isEnabled = false
+            menu.addItem(hint)
         }
         menu.addItem(.separator())
         let local = NSMenuItem(title: L10n.t("ssh.local"), action: #selector(sshLocalChosen), keyEquivalent: "")
@@ -1918,19 +1946,56 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
 
     @objc private func sshMenuChosen(_ item: NSMenuItem) {
         guard let id = item.representedObject as? UUID, let site = store.load().first(where: { $0.id == id }) else { return }
-        openSSHTerminal(site)
+        openSSHWindow(site)
     }
 
-    func openSSHTerminal(_ site: Site) {
-        openTerminalPane()
-        terminalIsPinned = true
-        let session = terminalPane.show(target: .site(site.id), title: site.name, directory: site.path, restart: true) { session in
+    /// File > Import Servers from this Mac: the SSH servers in ~/.ssh/config, known_hosts and the shell history.
+    /// Servers already saved stay as they are, and no passwords are read.
+    @objc func importServersClicked(_ sender: Any?) {
+        showToast(L10n.t("import.working"))
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let found = ServerImporter.scan()
+            DispatchQueue.main.async {
+                guard let self else { return }
+                let result = ServerImporter.add(found, to: self.store.load())
+                if !result.added.isEmpty { self.store.save(result.sites) }
+                self.showToast(result.added.isEmpty ? L10n.t("import.none") : L10n.t("import.done", String(result.added.count)))
+            }
+        }
+    }
+
+    @objc private func sshFilesChosen(_ item: NSMenuItem) {
+        guard let id = item.representedObject as? UUID, let site = store.load().first(where: { $0.id == id }) else { return }
+        connectPanel(to: site)
+    }
+
+    /// The terminal windows opened from the list. Each is a window of its own, placed beside this one.
+    private(set) var terminalWindows: [TerminalWindowController] = []
+
+    /// Opens a shell on the server in a new window beside this one and connects at once. A server that is already open
+    /// is brought forward instead, unless `forceNew` asks for a second window on it.
+    func openSSHWindow(_ site: Site, forceNew: Bool = false) {
+        if !forceNew, let open = terminalWindows.first(where: { $0.site.id == site.id && $0.isRunning }) {
+            open.focus()
+            return
+        }
+        guard let main = window else { return }
+        let screen = (main.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let frame = DockPlacer.frame(main: main.frame, others: terminalWindows.compactMap { $0.window?.frame }, screen: screen)
+        let controller = TerminalWindowController(site: site, frame: frame) { session in
+            if let command = site.terminalCommand {
+                session.startCommand(command)
+                return
+            }
             // Built anew for each start, so changes in the server list apply. Kept because the shell uses its password helper.
             let client = SSHClient(site: site, password: self.store.password(for: site.id), hops: self.store.hops(for: site))
             self.terminalClients[site.id] = client
             session.startSSH(client.shellInvocation(directory: site.path == "/" ? nil : site.path))
         }
-        window?.makeFirstResponder(session.view)
+        controller.onClosed = { [weak self] closed in self?.terminalWindows.removeAll { $0 === closed } }
+        terminalWindows.append(controller)
+        controller.showWindow(nil)
+        controller.focus()
     }
 
     @objc private func sshLocalChosen() {
@@ -2403,6 +2468,7 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
 
     func windowWillClose(_ notification: Notification) {
         terminalPane.stopAll()
+        terminalWindows.forEach { $0.session.stop() }
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
         queueTimer?.invalidate()
@@ -2523,16 +2589,19 @@ extension MainWindowController {
             content.finderButton.target = self
             content.finderButton.action = #selector(infoFinderClicked)
             pane.title = L10n.t("side.info")
+            pane.onShare = nil
             pane.setBody(content)
         case .preview:
             let content = previewContent ?? PreviewPaneContent()
             previewContent = content
             pane.title = L10n.t("side.preview")
+            pane.onShare = { [weak self] anchor in self?.shareFiles(from: anchor, onlyCursor: true) }
             pane.setBody(content)
         case .ai:
             let chat = aiChat ?? makeAIChat()
             aiChat = chat
             pane.title = L10n.t("side.ai")
+            pane.onShare = nil
             pane.detail = chat.summary
             pane.setBody(chat)
             chat.refreshContext()

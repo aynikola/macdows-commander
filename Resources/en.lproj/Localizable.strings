@@ -668,3 +668,12 @@
 "menu.nextTab" = "Next Tab";
 "menu.previousTab" = "Previous Tab (⌃⇧⇥)";
 "menu.licenses" = "Open Source Licenses";
+"share.title" = "Share";
+"sites.command" = "Command";
+"sites.commandHint" = "ssh -p 2222 root@example.com   (optional: when filled, the terminal runs this instead of the fields above)";
+"ssh.filesInPanel" = "SFTP: files in the panel";
+"ssh.filesHint" = "Hold ⌥ to open a server's files in the panel (SFTP) instead of a terminal.";
+"menu.importServers" = "Import Servers from this Mac";
+"import.working" = "Looking for servers on this Mac…";
+"import.none" = "No new servers found.";
+"import.done" = "%@ SSH servers added, without passwords. ⌥F10 lists them.";

@@ -53,10 +53,18 @@ final class DocumentPreviewController: NSWindowController, NSWindowDelegate {
         ])
         window.setContentSize(NSSize(width: 900, height: 760))
         window.center()
+        ViewerChrome.installShare(on: window, target: self, action: #selector(shareClicked(_:)))
         show(index: start)
     }
 
     required init?(coder: NSCoder) { fatalError("Not used") }
+
+    @objc private func shareClicked(_ sender: NSButton) {
+        items[index].fetch { url in
+            guard let url else { return }
+            DispatchQueue.main.async { ViewerChrome.present([url], from: sender) }
+        }
+    }
 
     private func show(index newIndex: Int) {
         guard items.indices.contains(newIndex) else { return }
@@ -66,6 +74,7 @@ final class DocumentPreviewController: NSWindowController, NSWindowDelegate {
         let item = items[newIndex]
         window?.title = "\(item.name) — \(newIndex + 1) / \(items.count)"
         onIndexChange?(item.name)
+        ViewerChrome.setPath(item, on: window)
         shownURL = nil
         preview.previewItem = nil
         item.fetch { [weak self] url in
