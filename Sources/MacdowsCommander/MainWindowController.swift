@@ -1826,11 +1826,11 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
 
     /// Saved SSH servers, the local shell, and a way to the server list.
     /// Option+F9: the saved servers, to browse in the active panel. The terminal has its own list on Option+F10.
-    /// ⌥F9: the FTP and FTPS servers, for a panel. SSH servers are in the ⌥F10 list, which opens their terminal.
+    /// ⌥F9: the FTP, FTPS and SFTP servers, for a panel. SSH terminals are kept apart, in the ⌥F10 list.
     func ftpMenu() -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
-        let sites = store.load().filter { !$0.host.isEmpty && $0.proto != .ssh }
+        let sites = store.load().filter { !$0.host.isEmpty }
         for (index, site) in sites.enumerated() {
             var details = ["\(site.proto.badge)  " + (site.user.isEmpty ? site.host : "\(site.user)@\(site.host)")]
             if let key = site.keyFile, !key.isEmpty { details.append("🔑 " + (key as NSString).lastPathComponent) }
@@ -1852,7 +1852,7 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
         disk.target = self
         disk.state = active.site == nil && !active.isInArchive ? .on : .off
         menu.addItem(disk)
-        let manage = NSMenuItem(title: L10n.t("ssh.manage"), action: #selector(showSiteManager(_:)), keyEquivalent: "")
+        let manage = NSMenuItem(title: L10n.t("ftp.manage"), action: #selector(showSiteManager(_:)), keyEquivalent: "")
         manage.target = self
         menu.addItem(manage)
         return menu
@@ -1892,49 +1892,41 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
         activate(panel)
     }
 
-    /// Option+F10: the saved SSH servers. A choice opens a terminal for it in a window beside this one, connected at once;
-    /// with ⌥ held it shows the server's files in the active panel instead. This Mac's own shell is the bottom pane.
+    /// Option+F10: the saved SSH connections, kept apart from the FTP, FTPS and SFTP servers. A choice opens a terminal
+    /// for it in a window beside this one, connected at once. New connections are added from here too.
     func terminalMenu() -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
-        let sites = store.load().filter(\.canOpenTerminal)
-        for (index, site) in sites.enumerated() {
-            let running = terminalWindows.contains { $0.site.id == site.id && $0.isRunning }
-            var details = [site.terminalCommand ?? (site.user.isEmpty ? site.host : "\(site.user)@\(site.host)")]
-            if let key = site.keyFile, !key.isEmpty { details.append("🔑 " + (key as NSString).lastPathComponent) }
-            if let hop = sites.first(where: { $0.id == site.jumpSiteID }) { details.append("→ " + hop.name) }
-            let item = NSMenuItem(title: "\(site.name)    \(details.joined(separator: "  "))", action: #selector(sshMenuChosen(_:)), keyEquivalent: index < 9 ? String(index + 1) : "")
+        let connections = sshStore.load().filter(\.canOpen)
+        for (index, connection) in connections.enumerated() {
+            let running = terminalWindows.contains { $0.connection.id == connection.id && $0.isRunning }
+            var details = [connection.detail]
+            if let key = connection.keyFile, !key.isEmpty { details.append("🔑 " + (key as NSString).lastPathComponent) }
+            if let hop = connections.first(where: { $0.id == connection.jumpID }) { details.append("→ " + hop.name) }
+            let item = NSMenuItem(title: "\(connection.name)    \(details.joined(separator: "  "))", action: #selector(sshMenuChosen(_:)), keyEquivalent: index < 9 ? String(index + 1) : "")
             item.keyEquivalentModifierMask = []
             item.target = self
-            item.representedObject = site.id
+            item.representedObject = connection.id
             item.state = running ? .on : .off
             menu.addItem(item)
-            if !site.host.isEmpty {
-                let files = NSMenuItem(title: "\(site.name)    " + L10n.t("ssh.filesInPanel"), action: #selector(sshFilesChosen(_:)), keyEquivalent: index < 9 ? String(index + 1) : "")
-                files.keyEquivalentModifierMask = .option
-                files.isAlternate = true
-                files.target = self
-                files.representedObject = site.id
-                menu.addItem(files)
-            }
         }
-        if sites.isEmpty {
+        if connections.isEmpty {
             let empty = NSMenuItem(title: L10n.t("ssh.empty"), action: nil, keyEquivalent: "")
             empty.isEnabled = false
             menu.addItem(empty)
-        } else {
-            let hint = NSMenuItem(title: L10n.t("ssh.filesHint"), action: nil, keyEquivalent: "")
-            hint.isEnabled = false
-            menu.addItem(hint)
         }
+        menu.addItem(.separator())
+        let add = NSMenuItem(title: L10n.t("ssh.new"), action: #selector(newSSHConnectionClicked(_:)), keyEquivalent: "")
+        add.target = self
+        menu.addItem(add)
+        let manage = NSMenuItem(title: L10n.t("ssh.manage"), action: #selector(manageSSHClicked(_:)), keyEquivalent: "")
+        manage.target = self
+        menu.addItem(manage)
         menu.addItem(.separator())
         let local = NSMenuItem(title: L10n.t("ssh.local"), action: #selector(sshLocalChosen), keyEquivalent: "")
         local.target = self
         local.state = terminalPane.runningSession(for: .local) != nil ? .on : .off
         menu.addItem(local)
-        let manage = NSMenuItem(title: L10n.t("ssh.manage"), action: #selector(showSiteManager(_:)), keyEquivalent: "")
-        manage.target = self
-        menu.addItem(manage)
         return menu
     }
 
@@ -1945,52 +1937,51 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
     }
 
     @objc private func sshMenuChosen(_ item: NSMenuItem) {
-        guard let id = item.representedObject as? UUID, let site = store.load().first(where: { $0.id == id }) else { return }
-        openSSHWindow(site)
+        guard let id = item.representedObject as? UUID, let connection = sshStore.load().first(where: { $0.id == id }) else { return }
+        openSSHWindow(connection)
     }
 
-    /// File > Import Servers from this Mac: the SSH servers in ~/.ssh/config, known_hosts and the shell history.
-    /// Servers already saved stay as they are, and no passwords are read.
-    @objc func importServersClicked(_ sender: Any?) {
-        showToast(L10n.t("import.working"))
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let found = ServerImporter.scan()
-            DispatchQueue.main.async {
-                guard let self else { return }
-                let result = ServerImporter.add(found, to: self.store.load())
-                if !result.added.isEmpty { self.store.save(result.sites) }
-                self.showToast(result.added.isEmpty ? L10n.t("import.none") : L10n.t("import.done", String(result.added.count)))
-            }
+    @objc func manageSSHClicked(_ sender: Any?) { openSSHManager(selecting: nil, startNew: false) }
+    @objc func newSSHConnectionClicked(_ sender: Any?) { openSSHManager(selecting: nil, startNew: true) }
+
+    private var sshManager: SSHManagerController?
+
+    /// The window where SSH connections are added, edited and deleted.
+    func openSSHManager(selecting id: UUID?, startNew: Bool) {
+        guard let window, window.attachedSheet == nil else { return }
+        let manager = SSHManagerController(store: sshStore, selecting: id, startNew: startNew)
+        sshManager = manager
+        manager.onFinish = { [weak self] result in
+            self?.sshManager = nil
+            if case .connect(let connection) = result { self?.openSSHWindow(connection) }
         }
+        if let sheet = manager.window { window.beginSheet(sheet) }
     }
 
-    @objc private func sshFilesChosen(_ item: NSMenuItem) {
-        guard let id = item.representedObject as? UUID, let site = store.load().first(where: { $0.id == id }) else { return }
-        connectPanel(to: site)
-    }
+    let sshStore = SSHStore()
 
     /// The terminal windows opened from the list. Each is a window of its own, placed beside this one.
     private(set) var terminalWindows: [TerminalWindowController] = []
 
-    /// Opens a shell on the server in a new window beside this one and connects at once. A server that is already open
+    /// Opens a shell in a new window beside this one and connects at once. A connection that is already open
     /// is brought forward instead, unless `forceNew` asks for a second window on it.
-    func openSSHWindow(_ site: Site, forceNew: Bool = false) {
-        if !forceNew, let open = terminalWindows.first(where: { $0.site.id == site.id && $0.isRunning }) {
+    func openSSHWindow(_ connection: SSHConnection, forceNew: Bool = false) {
+        if !forceNew, let open = terminalWindows.first(where: { $0.connection.id == connection.id && $0.isRunning }) {
             open.focus()
             return
         }
         guard let main = window else { return }
         let screen = (main.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         let frame = DockPlacer.frame(main: main.frame, others: terminalWindows.compactMap { $0.window?.frame }, screen: screen)
-        let controller = TerminalWindowController(site: site, frame: frame) { session in
-            if let command = site.terminalCommand {
+        let controller = TerminalWindowController(connection: connection, frame: frame) { session in
+            if let command = connection.terminalCommand {
                 session.startCommand(command)
                 return
             }
-            // Built anew for each start, so changes in the server list apply. Kept because the shell uses its password helper.
-            let client = SSHClient(site: site, password: self.store.password(for: site.id), hops: self.store.hops(for: site))
-            self.terminalClients[site.id] = client
-            session.startSSH(client.shellInvocation(directory: site.path == "/" ? nil : site.path))
+            // Built anew for each start, so changes in the list apply. Kept because the shell uses its password helper.
+            let client = SSHClient(site: connection.site, password: self.sshStore.password(for: connection.id), hops: self.sshStore.hops(for: connection))
+            self.terminalClients[connection.id] = client
+            session.startSSH(client.shellInvocation(directory: nil))
         }
         controller.onClosed = { [weak self] closed in self?.terminalWindows.removeAll { $0 === closed } }
         terminalWindows.append(controller)

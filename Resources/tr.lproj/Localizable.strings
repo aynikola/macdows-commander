@@ -276,9 +276,7 @@
 "ftp.empty" = "Henüz kayıtlı sunucu yok";
 "ftp.local" = "Yerel disk";
 "menu.sshList" = "Terminal Bağlantıları";
-"ssh.empty" = "Henüz kayıtlı SSH sunucusu yok";
 "ssh.local" = "Yerel terminal";
-"ssh.manage" = "Sunucu ekle veya düzenle… ⌘K";
 "sites.keyFile" = "Anahtar dosyası";
 "sites.keyHint" = "İsteğe bağlı: .pem veya başka bir özel anahtar";
 "sites.keyChoose" = "Seç…";
@@ -671,9 +669,11 @@
 "share.title" = "Paylaş";
 "sites.command" = "Komut";
 "sites.commandHint" = "ssh -p 2222 root@ornek.com   (isteğe bağlı: doluysa terminal yukarıdakiler yerine bunu çalıştırır)";
-"ssh.filesInPanel" = "SFTP: dosyaları panelde aç";
-"ssh.filesHint" = "⌥ basılıyken sunucunun dosyaları terminal yerine panelde açılır (SFTP).";
-"menu.importServers" = "Sunucuları Bu Mac'ten İçe Aktar";
-"import.working" = "Bu Mac'te sunucular aranıyor…";
-"import.none" = "Yeni sunucu bulunamadı.";
-"import.done" = "%@ SSH sunucusu eklendi, şifresiz. ⌥F10 ile listelenir.";
+"ssh.empty" = "Kayıtlı SSH bağlantısı yok";
+"ssh.new" = "Yeni SSH bağlantısı…";
+"ssh.manage" = "SSH bağlantılarını yönet…";
+"ssh.add" = "Yeni";
+"ssh.untitled" = "Yeni SSH bağlantısı";
+"ssh.help" = "Terminalde açılacak bağlantı: şifre, anahtar dosyası (.pem) ya da yukarıdaki alanlar yerine çalışan doğrudan bir komut. Dosya panelleri için FTP, FTPS ve SFTP sunucuları Site Yöneticisi'nde (⌘K).";
+"menu.sshConnections" = "SSH Bağlantıları…";
+"ftp.manage" = "Sunucu ekle veya düzenle… ⌘K";

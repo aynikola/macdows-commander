@@ -276,9 +276,7 @@
 "ftp.empty" = "No saved servers yet";
 "ftp.local" = "Local disk";
 "menu.sshList" = "Terminal Connections";
-"ssh.empty" = "No saved SSH servers yet";
 "ssh.local" = "Local terminal";
-"ssh.manage" = "Add or edit servers… ⌘K";
 "sites.keyFile" = "Key file";
 "sites.keyHint" = "Optional: a .pem or other private key";
 "sites.keyChoose" = "Choose…";
@@ -671,9 +669,11 @@
 "share.title" = "Share";
 "sites.command" = "Command";
 "sites.commandHint" = "ssh -p 2222 root@example.com   (optional: when filled, the terminal runs this instead of the fields above)";
-"ssh.filesInPanel" = "SFTP: files in the panel";
-"ssh.filesHint" = "Hold ⌥ to open a server's files in the panel (SFTP) instead of a terminal.";
-"menu.importServers" = "Import Servers from this Mac";
-"import.working" = "Looking for servers on this Mac…";
-"import.none" = "No new servers found.";
-"import.done" = "%@ SSH servers added, without passwords. ⌥F10 lists them.";
+"ssh.empty" = "No SSH connections yet";
+"ssh.new" = "New SSH connection…";
+"ssh.manage" = "Manage SSH connections…";
+"ssh.add" = "New";
+"ssh.untitled" = "New SSH connection";
+"ssh.help" = "A connection to open in a terminal: a password, a key file (.pem), or a direct command that runs instead of the fields above. FTP, FTPS and SFTP servers for the file panels are in the Site Manager (⌘K).";
+"menu.sshConnections" = "SSH Connections…";
+"ftp.manage" = "Add or edit servers… ⌘K";

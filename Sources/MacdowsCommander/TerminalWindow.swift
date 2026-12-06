@@ -41,21 +41,21 @@ enum DockPlacer {
 
 /// A shell on a saved SSH server in a window of its own.
 final class TerminalWindowController: NSWindowController, NSWindowDelegate {
-    let site: Site
+    let connection: SSHConnection
     let session: TerminalSession
     var onClosed: ((TerminalWindowController) -> Void)?
     private let holder = NSView()
 
     var isRunning: Bool { session.isRunning }
 
-    init(site: Site, frame: NSRect, start: (TerminalSession) -> Void) {
-        self.site = site
-        session = TerminalSession(target: .site(site.id), directory: site.path)
+    init(connection: SSHConnection, frame: NSRect, start: (TerminalSession) -> Void) {
+        self.connection = connection
+        session = TerminalSession(target: .site(connection.id), directory: "/")
         let window = NSWindow(contentRect: frame, styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.minSize = NSSize(width: 320, height: 200)
-        window.title = site.name
-        window.subtitle = Self.detail(of: site)
+        window.title = connection.name
+        window.subtitle = connection.detail
         super.init(window: window)
         window.delegate = self
         // The frame is for the whole window, and the title bar is inside it.
@@ -75,7 +75,7 @@ final class TerminalWindowController: NSWindowController, NSWindowDelegate {
         ])
         session.onTerminated = { [weak self] ended in
             ended.view.feed(text: "\r\n[\(L10n.t("terminal.ended"))]\r\n")
-            self?.window?.title = (self?.site.name ?? "") + " · " + L10n.t("terminal.ended")
+            self?.window?.title = (self?.connection.name ?? "") + " · " + L10n.t("terminal.ended")
         }
         // Laid out before the shell starts, so its first line already knows the real size.
         holder.layoutSubtreeIfNeeded()
@@ -87,13 +87,6 @@ final class TerminalWindowController: NSWindowController, NSWindowDelegate {
     required init?(coder: NSCoder) { fatalError("Not used") }
 
     deinit { NotificationCenter.default.removeObserver(self) }
-
-    /// The line under the title: what the window is connected to.
-    static func detail(of site: Site) -> String {
-        if let command = site.terminalCommand { return command }
-        let who = site.user.isEmpty ? site.host : "\(site.user)@\(site.host)"
-        return site.port == 22 ? who : "\(who):\(site.port)"
-    }
 
     @objc private func themeChanged() {
         holder.layer?.backgroundColor = Theme.resolved(Theme.terminalBackground).cgColor

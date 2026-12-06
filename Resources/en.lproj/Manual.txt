@@ -73,8 +73,8 @@ Shift+F9 | Separate Terminal window
 ⌥F1 | This window (⌘? too)
 ⌥F5 | Compress and send to the other panel
 ⌥F7 | Search files and contents (⌘F too)
-⌥F9 | Saved FTP and FTPS servers: connect the active panel, 1-9 pick one
-⌥F10 | Saved SSH servers: a choice opens that server's terminal in a window of its own beside the Macdows window, connected at once. Hold ⌥ while choosing to open its files in the panel (SFTP) instead
+⌥F9 | Saved FTP, FTPS and SFTP servers: connect the active panel, 1-9 pick one. ⌘K (Site Manager) adds them
+⌥F10 | SSH connections (terminal): a choice opens that connection in a window of its own beside the Macdows window, connected at once. The same list has "New SSH connection" and "Manage SSH connections" to add and edit them (⌘⇧K)
 
 ## Program
 ⌘K | Server list and connecting
@@ -201,9 +201,9 @@ Binary files are not read. On a server, content search downloads each file, so i
 The star at the top adds or removes the active folder. F1 opens the list, and 1-9 choose from it.
 
 ## SSH connections
-The SSH ⌥F10 button lists saved SSH servers; the digits 1-9 pick one. The server gets a new terminal window and connects at once. Windows line up against the right edge of the Macdows window, each against the last, and go to the left when there is no room; after that each one moves, resizes and closes on its own. A server that is already open is brought forward. A check mark means that connection is running. This Mac's own terminal is F9.
+The SSH ⌥F10 button lists saved SSH connections; the digits 1-9 pick one. The connection gets a new terminal window and connects at once. Windows line up against the right edge of the Macdows window, each against the last, and go to the left when there is no room; after that each one moves, resizes and closes on its own. A connection that is already open is brought forward. A check mark means that connection is running. This Mac's own terminal is F9.
 
-A saved server takes a password, a key file (.pem) or a direct command: when the command is filled in, the terminal runs it, such as ssh -p 2222 root@server, instead of the fields above. File > Import Servers from this Mac adds the SSH servers found in ~/.ssh/config, known_hosts and the shell history, without passwords, and leaves the saved ones alone.
+SSH connections are kept apart from FTP, FTPS and SFTP servers and have their own place: "New SSH connection" in the ⌥F10 list, or File > SSH Connections (⌘⇧K). A connection takes a name, address, port, user, password, key file (.pem) and another connection to go through; or a direct command in the Command field, such as ssh -p 2222 root@server: when it is filled in, the terminal runs it instead of the other fields. Passwords are kept in the Keychain.
 In the server list (⌘K), choose SSH and set the login:
 Password | Type it in the password field.
 .pem key | Choose it under Key file. Its permissions are set to 600 if others can read it, because ssh refuses it otherwise. A key's passphrase goes in the password field.

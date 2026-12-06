@@ -680,40 +680,47 @@ final class MainWindowTests: XCTestCase {
         XCTAssertLessThan(width, column.width)
     }
 
-    func testFTPMenuHasOnlyFTPAndTerminalMenuOnlySSH() {
-        let store = SiteStore()
-        let saved = store.load()
-        defer { store.save(saved) }
-        let ssh = Site(name: "Gecit", proto: .ssh, host: "gate", user: "a")
-        store.save([ssh, Site(name: "FtpOnly", proto: .ftp, host: "f", user: "u")])
+    /// FTP, FTPS and SFTP are one list. SSH terminals are another, with their own store and their own place to add them.
+    func testFTPListHasFTPAndSFTPAndSSHListIsSeparate() {
+        let sites = SiteStore(), ssh = SSHStore()
+        let savedSites = sites.load(), savedSSH = ssh.load()
+        defer { sites.save(savedSites); ssh.save(savedSSH) }
+        sites.save([Site(name: "FtpOnly", proto: .ftp, host: "f", user: "u"), Site(name: "ViaSftp", proto: .ssh, host: "s", user: "v")])
+        ssh.save([SSHConnection(name: "Terminal1", host: "t.example", user: "root")])
         let ftp = controller.ftpMenu().items.map(\.title)
         XCTAssertTrue(ftp.contains { $0.contains("FtpOnly") && $0.contains("u@f") }, "\(ftp)")
-        XCTAssertFalse(ftp.contains { $0.contains("Gecit") }, "SSH servers are in the SSH list, not the FTP one: \(ftp)")
-        XCTAssertEqual(controller.ftpMenu().items[0].keyEquivalent, "1")
-        XCTAssertTrue(controller.terminalMenu().items.contains { $0.title.contains("Gecit") })
-        XCTAssertFalse(controller.terminalMenu().items.contains { $0.title.contains("FtpOnly") }, "FTP has no shell")
-        XCTAssertFalse(ftp.contains { $0.contains("Terminal") }, "no terminal entries in the FTP list")
+        XCTAssertTrue(ftp.contains { $0.contains("ViaSftp") && $0.contains("SFTP") }, "SFTP sits with FTP: \(ftp)")
+        XCTAssertFalse(ftp.contains { $0.contains("Terminal1") }, "SSH terminals are not in the FTP list: \(ftp)")
+        let terminal = controller.terminalMenu().items.map(\.title)
+        XCTAssertTrue(terminal.contains { $0.contains("Terminal1") && $0.contains("root@t.example") }, "\(terminal)")
+        XCTAssertFalse(terminal.contains { $0.contains("FtpOnly") || $0.contains("ViaSftp") }, "no file servers in the SSH list: \(terminal)")
+        XCTAssertFalse(controller.terminalMenu().items.contains { $0.isAlternate }, "nothing hidden behind a held key")
     }
 
-    func testSSHMenuListsSavedServers() {
-        let store = SiteStore()
-        let saved = store.load()
-        defer { store.save(saved) }
-        let hop = Site(name: "Gecit", proto: .ssh, host: "gate", user: "a")
-        let target = Site(name: "Hacettepe", proto: .ssh, host: "h.example", user: "b", keyFile: "/k/lab.pem", jumpSiteID: hop.id)
-        let commandOnly = Site(name: "Elle", proto: .ssh, host: "", command: "ssh -p 2222 root@box")
-        store.save([hop, target, commandOnly, Site(name: "FtpOnly", proto: .ftp, host: "f")])
+    func testSSHMenuShowsConnectionsAndHasWhereToAddThem() {
+        let ssh = SSHStore()
+        let saved = ssh.load()
+        defer { ssh.save(saved) }
+        let gate = SSHConnection(name: "Gecit", host: "gate", user: "a")
+        let target = SSHConnection(name: "Hacettepe", host: "h.example", user: "b", keyFile: "/k/lab.pem", jumpID: gate.id)
+        ssh.save([gate, target, SSHConnection(name: "Elle", command: "ssh -p 2222 root@box"), SSHConnection(name: "Bos")])
         let menu = controller.terminalMenu()
         let titles = menu.items.map(\.title)
         XCTAssertTrue(titles.contains { $0.contains("Hacettepe") && $0.contains("b@h.example") && $0.contains("lab.pem") && $0.contains("Gecit") }, "\(titles)")
-        XCTAssertTrue(titles.contains { $0.contains("Elle") && $0.contains("ssh -p 2222 root@box") }, "a server with its own command is listed: \(titles)")
-        XCTAssertFalse(titles.contains { $0.contains("FtpOnly") }, "FTP has no shell")
-        // Every server with an address has a held-⌥ twin that opens its files in the panel.
-        let first = menu.items[0], twin = menu.items[1]
-        XCTAssertTrue(twin.isAlternate)
-        XCTAssertEqual(twin.keyEquivalentModifierMask, .option)
-        XCTAssertEqual(twin.keyEquivalent, first.keyEquivalent)
-        XCTAssertEqual(menu.items[2].keyEquivalent, "2")
-        XCTAssertEqual(menu.items.filter(\.isAlternate).count, 2, "none for the server that has only a command")
+        XCTAssertTrue(titles.contains { $0.contains("Elle") && $0.contains("ssh -p 2222 root@box") }, "\(titles)")
+        XCTAssertFalse(titles.contains { $0.contains("Bos") }, "a connection with nothing to connect to is not offered")
+        XCTAssertEqual(menu.items[1].keyEquivalent, "2")
+        XCTAssertTrue(menu.items.contains { $0.action == #selector(MainWindowController.newSSHConnectionClicked(_:)) }, "a place to add one")
+        XCTAssertTrue(menu.items.contains { $0.action == #selector(MainWindowController.manageSSHClicked(_:)) })
+    }
+
+    func testEmptySSHListSaysSoAndStillOffersToAdd() {
+        let ssh = SSHStore()
+        let saved = ssh.load()
+        defer { ssh.save(saved) }
+        ssh.save([])
+        let menu = controller.terminalMenu()
+        XCTAssertFalse(menu.items[0].isEnabled)
+        XCTAssertTrue(menu.items.contains { $0.action == #selector(MainWindowController.newSSHConnectionClicked(_:)) })
     }
 }

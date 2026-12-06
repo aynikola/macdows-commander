@@ -42,8 +42,8 @@ final class TerminalWindowTests: XCTestCase {
     }
 
     func testWindowIsRoomyAndRunsTheSitesOwnCommand() throws {
-        let site = Site(name: "box", proto: .ssh, host: "", command: "echo macdows-terminal-test; sleep 0.2")
-        let controller = TerminalWindowController(site: site, frame: NSRect(x: 0, y: 0, width: 640, height: 400)) { $0.startCommand(site.terminalCommand ?? "") }
+        let connection = SSHConnection(name: "box", command: "echo macdows-terminal-test; sleep 0.2")
+        let controller = TerminalWindowController(connection: connection, frame: NSRect(x: 0, y: 0, width: 640, height: 400)) { $0.startCommand(connection.terminalCommand ?? "") }
         XCTAssertEqual(controller.window?.title, "box")
         XCTAssertEqual(controller.window?.subtitle, "echo macdows-terminal-test; sleep 0.2")
         let end = Date().addingTimeInterval(5)
@@ -52,11 +52,6 @@ final class TerminalWindowTests: XCTestCase {
         controller.window?.close()
     }
 
-    func testDetailLine() {
-        XCTAssertEqual(TerminalWindowController.detail(of: Site(name: "a", proto: .ssh, host: "h", port: 22, user: "u")), "u@h")
-        XCTAssertEqual(TerminalWindowController.detail(of: Site(name: "a", proto: .ssh, host: "h", port: 2222, user: "u")), "u@h:2222")
-        XCTAssertEqual(TerminalWindowController.detail(of: Site(name: "a", proto: .ssh, host: "h")), "h")
-    }
 
     /// A picture of the main window with three terminals docked beside it, for looking at. MC_SHOT_DIR=/some/folder
     @MainActor func testDockedRowPicture() async throws {
@@ -71,9 +66,9 @@ final class TerminalWindowTests: XCTestCase {
         var docked: [TerminalWindowController] = []
         for name in ["web-server", "database", "staging"] {
             let banner = "printf 'Last login: Mon Dec  7 00:10:00 2026 from 10.0.0.2\\n\\033[1;32mroot@\\033[0m\\033[1;32m\\(name)\\033[0m:~# ls\\nbackups  www  logs\\nroot@\\(name):~# '; sleep 60"
-            let site = Site(name: name, proto: .ssh, host: "", command: banner)
+            let connection = SSHConnection(name: name, command: banner)
             let frame = DockPlacer.frame(main: main.frame, others: docked.compactMap { $0.window?.frame }, screen: screen)
-            let terminal = TerminalWindowController(site: site, frame: frame) { $0.startCommand(banner) }
+            let terminal = TerminalWindowController(connection: connection, frame: frame) { $0.startCommand(banner) }
             docked.append(terminal)
             windows.append(terminal.window!)
         }
