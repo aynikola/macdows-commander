@@ -12,7 +12,7 @@ enum TerminalTarget: Hashable {
 /// One shell inside a terminal view: local, or on an SSH server.
 final class TerminalSession: LocalProcessTerminalViewDelegate {
     let target: TerminalTarget
-    let view: LocalProcessTerminalView
+    let view: MouseTerminalView
     private(set) var isRunning = false
     private(set) var directory: String
     var onTerminated: ((TerminalSession) -> Void)?
@@ -21,7 +21,7 @@ final class TerminalSession: LocalProcessTerminalViewDelegate {
     init(target: TerminalTarget, directory: String) {
         self.target = target
         self.directory = directory
-        view = LocalProcessTerminalView(frame: NSRect(x: 0, y: 0, width: 800, height: 260))
+        view = MouseTerminalView(frame: NSRect(x: 0, y: 0, width: 800, height: 260))
         view.font = AppFont.mono
         applyTheme()
         view.processDelegate = self
