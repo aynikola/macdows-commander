@@ -41,6 +41,7 @@ Ctrl+Tab / Ctrl+Shift+Tab | Next / previous tab; ⌥-click on a tab closes it
 @video tabs
 @video multi-rename
 Ctrl+M | Multi-rename: [N] name, [E] extension, [C] counter, [Y]-[M]-[D] date, find and replace, letter case; new names show in the list as you type
+File → Merge PDFs | Marked PDFs and pictures become one PDF; reorder, add or remove files before saving
 @video sync
 Ctrl+Shift+S | Synchronize folders: compares the folders of the two panels (this Mac or a server) and copies what is missing or newer; nothing is deleted
 File > Change Attributes | Permissions (chmod, on servers too) and, on this Mac, the file date; optionally everything inside folders

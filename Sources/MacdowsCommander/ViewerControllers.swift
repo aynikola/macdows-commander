@@ -18,6 +18,7 @@ struct ViewerItem {
 enum ImageDecoder {
     /// Decoding at screen size instead of full size is what makes flipping through photos instant.
     static func decode(_ url: URL, maxPixels: Int, pdfPage: Int = 0) -> (image: NSImage, pixelSize: NSSize)? {
+        if let moving = animated(url) { return moving }
         if url.pathExtension.lowercased() == "pdf" {
             guard let page = ImageOps.renderPDF(url, page: pdfPage, dpi: 144, maxPixelSide: maxPixels) else { return nil }
             let size = NSSize(width: page.width, height: page.height)
@@ -41,6 +42,18 @@ enum ImageDecoder {
         // SVG and other formats ImageIO does not read.
         if let image = NSImage(contentsOf: url), image.size.width > 0 { return (image, image.size) }
         return nil
+    }
+
+    /// A GIF with more than one frame keeps all of them, so an image view can play it.
+    private static func animated(_ url: URL) -> (image: NSImage, pixelSize: NSSize)? {
+        guard url.pathExtension.lowercased() == "gif",
+              let data = try? Data(contentsOf: url),
+              let image = NSImage(data: data),
+              let frames = image.representations.first as? NSBitmapImageRep,
+              (frames.value(forProperty: .frameCount) as? Int ?? 1) > 1 else { return nil }
+        let size = NSSize(width: frames.pixelsWide, height: frames.pixelsHigh)
+        image.size = size
+        return (image, size)
     }
 }
 
@@ -179,6 +192,7 @@ final class ImageViewerController: NSWindowController, NSWindowDelegate, NSTextF
         scroll.documentView = imageView
         scroll.translatesAutoresizingMaskIntoConstraints = false
         imageView.imageScaling = .scaleProportionallyUpOrDown
+        imageView.animates = true
         overlay.isHidden = true
         overlay.autoresizingMask = [.width, .height]
         overlay.frame = imageView.bounds
@@ -337,6 +351,7 @@ final class ImageViewerController: NSWindowController, NSWindowDelegate, NSTextF
         for (position, item) in items.enumerated() {
             let button = ThumbView()
             button.imageScaling = .scaleProportionallyUpOrDown
+            button.animates = false
             button.wantsLayer = true
             button.layer?.backgroundColor = NSColor(white: 0.2, alpha: 1).cgColor
             button.layer?.borderColor = NSColor.white.cgColor

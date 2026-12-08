@@ -118,6 +118,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         fileMenu.addItem(item(t("menu.attributes2", []), #selector(MainWindowController.attributesClicked(_:))))
         fileMenu.addItem(item(t("menu.split", []), #selector(MainWindowController.splitClicked(_:))))
         fileMenu.addItem(item(t("menu.join", []), #selector(MainWindowController.joinClicked(_:))))
+        fileMenu.addItem(item(t("menu.mergePDF", []), #selector(MainWindowController.mergePDFClicked(_:))))
         fileMenu.addItem(item(t("menu.sync", []), #selector(MainWindowController.syncClicked(_:)), "s", [.control, .shift]))
         fileMenu.addItem(.separator())
         fileMenu.addItem(item(t("menu.print", []), Selector(("printCurrent:")), "p"))

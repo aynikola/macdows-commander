@@ -677,3 +677,17 @@
 "ssh.help" = "Terminalde açılacak bağlantı: şifre, anahtar dosyası (.pem) ya da yukarıdaki alanlar yerine çalışan doğrudan bir komut. Dosya panelleri için FTP, FTPS ve SFTP sunucuları Site Yöneticisi'nde (⌘K).";
 "menu.sshConnections" = "SSH Bağlantıları…";
 "ftp.manage" = "Sunucu ekle veya düzenle… ⌘K";
+"menu.mergePDF" = "PDF Birleştir…";
+"pdf.pick" = "Bu Mac'teki bir klasörde birleştirilecek PDF'leri (ve resimleri) işaretleyin.";
+"pdf.title" = "%@ dosya tek PDF olacak";
+"pdf.info" = "Sayfalar bu sırayla gelir. Kaydedileceği yer: %@";
+"pdf.up" = "Yukarı";
+"pdf.down" = "Aşağı";
+"pdf.add" = "Dosya Ekle…";
+"pdf.remove" = "Çıkar";
+"pdf.name" = "Dosya adı:";
+"pdf.cta" = "Birleştir";
+"pdf.done" = "%@ kaydedildi, %@ sayfa.";
+"pdf.exists" = "%@ zaten var. Başka bir ad verin.";
+"pdf.cannotRead" = "%@ okunamadı. Bozuk veya parolalı olabilir.";
+"pdf.cannotWrite" = "%@ yazılamadı.";

@@ -41,6 +41,7 @@ Ctrl+Tab / Ctrl+Shift+Tab | Sonraki / önceki sekme; ⌥ ile sekmeye tıklamak o
 @video tabs
 @video multi-rename
 Ctrl+M | Çoklu ad değiştirme: [N] ad, [E] uzantı, [C] sayaç, [Y]-[M]-[D] tarih, bul-değiştir, büyük-küçük harf; yeni adlar yazarken listede görünür
+Dosya → PDF Birleştir | İşaretli PDF ve resimler tek PDF olur; kaydetmeden önce sırala, dosya ekle veya çıkar
 @video sync
 Ctrl+Shift+S | Klasörleri eşitle: iki paneldeki klasörleri (bu Mac veya sunucu) karşılaştırır, eksik ve yeni olanları kopyalar; hiçbir şey silinmez
 Dosya > Öznitelikleri Değiştir | İzinler (chmod, sunucuda da) ve bu Mac'te dosya tarihi; istenirse klasörlerin içindekiler de

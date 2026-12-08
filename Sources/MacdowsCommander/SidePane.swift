@@ -182,6 +182,7 @@ final class PreviewPaneContent: NSView {
         super.init(frame: .zero)
         imageView.imageScaling = .scaleProportionallyUpOrDown
         imageView.imageAlignment = .alignCenter
+        imageView.animates = true
         player.controlsStyle = .inline
         textView?.isEditable = false
         textView?.backgroundColor = Theme.background

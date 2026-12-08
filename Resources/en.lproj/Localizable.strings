@@ -677,3 +677,17 @@
 "ssh.help" = "A connection to open in a terminal: a password, a key file (.pem), or a direct command that runs instead of the fields above. FTP, FTPS and SFTP servers for the file panels are in the Site Manager (⌘K).";
 "menu.sshConnections" = "SSH Connections…";
 "ftp.manage" = "Add or edit servers… ⌘K";
+"menu.mergePDF" = "Merge PDFs…";
+"pdf.pick" = "Mark the PDF files (and pictures) to merge, in the folder on this Mac.";
+"pdf.title" = "Merge %@ files into one PDF";
+"pdf.info" = "Pages follow this order. Saved in: %@";
+"pdf.up" = "Move Up";
+"pdf.down" = "Move Down";
+"pdf.add" = "Add Files…";
+"pdf.remove" = "Remove";
+"pdf.name" = "File name:";
+"pdf.cta" = "Merge";
+"pdf.done" = "%@ saved, %@ pages.";
+"pdf.exists" = "%@ already exists. Choose another name.";
+"pdf.cannotRead" = "%@ cannot be read. It may be damaged or password protected.";
+"pdf.cannotWrite" = "%@ could not be written.";
