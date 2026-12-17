@@ -4,7 +4,7 @@ A native two-panel file manager for macOS, in the spirit of Windows Commander. W
 
 **English** · [Türkçe](README.tr.md)
 
-**[⬇ Download for Mac (DMG, 13.9 MB)](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.5.5.dmg)** · macOS 13+, Apple Silicon and Intel · [all releases](https://github.com/aynikola/macdows-commander/releases) · **[📖 Help with videos](https://aynikola.github.io/macdows-commander/help/)**
+**[⬇ Download for Mac (DMG, 13.9 MB)](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.5.6.dmg)** · macOS 13+, Apple Silicon and Intel · [all releases](https://github.com/aynikola/macdows-commander/releases) · **[📖 Help with videos](https://aynikola.github.io/macdows-commander/help/)**
 
 ![Macdows Commander: file panels, terminal, code editor and image tool](docs/images/hero.jpg)
 
@@ -58,9 +58,13 @@ Colors for HTML, CSS, JavaScript and PHP, with syntax errors shown on their line
 
 ![Code editor showing a PHP syntax error on its line](docs/images/code-editor.jpg)
 
-### Writing editor (F10)
+### Word and Excel files (F4)
 
-Write directly on the page in HTML or Markdown, with the source one key away. The toolbar shows the format at the cursor, tables gain and lose rows and columns, and pasted text keeps only what the toolbar can make: other tags, attributes and scripts are removed.
+`F4` on a Word file (.docx, .doc, .rtf, .odt) opens its text, bold, lists and tables in the writing editor as a new document, to save as .docx or HTML. `F4` on an .xlsx file opens a small sheet editor: values and formulas (`=SUM(A1:A5)`, `+ - * /`, AVERAGE, MIN, MAX, COUNT) of the first sheet, rows and columns to add or remove, saved as .xlsx or CSV. Colors, charts and other sheets are not kept, so the first save asks.
+
+### Writing editor (F10, ⌥F4)
+
+Write directly on the page in HTML or Markdown, with the source one key away. A live preview beside the page shows the document as it will be saved, and the picture button opens a small file manager to choose an image from the document's folder, from Finder, or by web address. The toolbar shows the format at the cursor, tables gain and lose rows and columns, and pasted text keeps only what the toolbar can make: other tags, attributes and scripts are removed.
 
 **Save As** converts the document: HTML, Markdown, PDF, Word (.docx) or Pages. PDF, Word and Pages are copies; the document you are writing stays as it is. Saving to Pages needs the Pages app, and macOS asks once for permission to control it. `⌘P` prints.
 
@@ -70,7 +74,7 @@ Write directly on the page in HTML or Markdown, with the source one key away. Th
 
 ### Viewer and image tool (F3)
 
-Pictures open at their real size, including PSD and HEIC. Crop, change the image or canvas size, rotate, flip, and add text with a color and a shadow. Save As converts to PNG, JPG, WebP or GIF. PDF pages open too, and can be saved as images. HTML and Markdown files show as pages or as source; scripts in them don't run.
+Pictures open at their real size, including PSD and HEIC; `Enter` shows all of them as thumbnails (size adjustable) and back, and a button fits the picture to the window or shows it at 100%. Crop, change the image or canvas size, rotate, flip, and add text with a color and a shadow. Save As converts to PNG, JPG, WebP or GIF. PDF pages open too, and can be saved as images. HTML and Markdown files show as pages or as source; scripts in them don't run.
 
 | | |
 |---|---|
@@ -126,7 +130,7 @@ Press `⌥F1` in the app for every shortcut and the manual, in English or Turkis
 
 ## Download
 
-[Download the DMG](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.5.5.dmg), open it and drag **Macdows Commander** onto the **Applications** folder next to it. It runs on Apple Silicon and Intel Macs with macOS 13 or newer. A zip of the app is also on the [Releases](https://github.com/aynikola/macdows-commander/releases/latest) page.
+[Download the DMG](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.5.6.dmg), open it and drag **Macdows Commander** onto the **Applications** folder next to it. It runs on Apple Silicon and Intel Macs with macOS 13 or newer. A zip of the app is also on the [Releases](https://github.com/aynikola/macdows-commander/releases/latest) page.
 
 The app isn't signed by an Apple developer account yet, so macOS asks once before opening it:
 

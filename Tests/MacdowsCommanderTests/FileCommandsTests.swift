@@ -51,8 +51,14 @@ final class FileCommandsTests: XCTestCase {
         panel.select(name: "c.png")
         panel.markSameExtension()
         XCTAssertEqual(panel.marked, ["c.png"])
-        // Num* from the keyboard.
+        // Num* from the keyboard marks everything, and again clears the marks.
         XCTAssertTrue(panel.table.onKey?(key(67)) ?? false)
+        XCTAssertEqual(panel.marked, ["sub", "a.jpg", "b.JPG", "c.png", "d.txt"])
+        XCTAssertTrue(panel.table.onKey?(key(67)) ?? false)
+        XCTAssertTrue(panel.marked.isEmpty)
+        // The menu still inverts.
+        panel.markSameExtension()
+        panel.invertMarks()
         XCTAssertEqual(panel.marked, ["a.jpg", "b.JPG", "d.txt"])
     }
 

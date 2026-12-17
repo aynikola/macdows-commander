@@ -28,8 +28,11 @@ Drag from Finder | Dropping on a panel copies, on a folder row copies into it, w
 ⌘2 or Ctrl+2 | Sort by size, largest first
 ⌘3 or Ctrl+3 | Sort by date, newest first
 ⌘4 or Ctrl+4 | Newest on top, folders and files mixed
+⌘5 or Ctrl+5 | Sort by extension, A to Z; again reverses it
 ⌘L | Path box at the bottom: paste a path, Enter goes, Esc cancels
-Ctrl+A or ⌘A | Mark everything; again to clear the marks
+Ctrl+A, ⌘A, Num* or * | Mark everything; again to clear the marks
+Num+ | Mark by mask such as *.jpg;*.png (it starts with the extension of the file under the cursor); the window has a Deselect All button too
+⌘5 or Ctrl+5 | Sort by extension, A to Z; again reverses it
 Num + or Ctrl+= | Mark by mask, such as *.jpg;*.png (Mark menu)
 Num - or Ctrl+- | Unmark by mask
 Num * or Ctrl+I | Invert the marks (on files)
@@ -52,7 +55,7 @@ File > Split File / Join Files | Cuts a big file into name.001, name.002… and 
 F1 | Favorite folders
 F2 | Open this folder in the other panel
 F3 | Quick preview
-F4 | Open in the editor
+F4 | Open in the editor. A Word file (.docx, .doc, .rtf, .odt) opens in the writing editor as a new document, to save as .docx or HTML; an .xlsx file opens in a small sheet editor with formulas
 Shift+F4 | Choose another editor for F4
 F5 | Copy or send to the other panel
 F6 | Move to the other panel
@@ -60,9 +63,9 @@ Shift+F6 | Rename
 F7 | New folder
 Shift+F7 | New file: txt, html or md
 ⌥F2 | Compare: two marked files, or the files in the two panels (the same name if there is one)
-⌥F3 | Preview in the other panel: the file under the cursor, changing as the arrow keys move; Esc closes
+⌥F3 | Preview in the other panel, the same as F3: the file under the cursor, changing as the arrow keys move; HTML and Markdown show as pages with a switch to the source; Esc closes
 F8 or Delete (⌦) | Delete
-⌥F4 | Exit
+⌥F4 | HTML editor: this HTML file, or a new document, written visually, with a live preview beside it and a picture chooser (quit the app with ⌘Q)
 F9 | Bottom terminal, in this folder
 F10 | Writing editor: this HTML file, or a new document
 F11 | Share: the marked files, or the file under the cursor
@@ -130,6 +133,9 @@ Right, Down, Space, Page Down | Next image
 Left, Up, Backspace, Page Up | Previous image
 Home / End | First / last image
 + / - / 0 | Zoom in / out / fit
+Enter or ▦ | Thumbnails of all the pictures in rows that fill the window (5 × 2 for ten, say), with a slider for their size; double-click or Enter again shows that picture as big as the window
+⤢ / 100% | Fit the picture to the window / show its real pixels
+⌃F or ⌘F | Find text in a PDF
 C | Crop: drag, Enter applies, Esc cancels
 R | Image size
 K | Canvas size
@@ -150,6 +156,8 @@ Esc or F3 | Close
 
 ## F3 preview (HTML and Markdown)
 Tab | Switch between source and page
+⌃F or ⌘F | Find in the file
+⌘P | Print
 F4 | Open in the editor
 Esc or F3 | Close
 

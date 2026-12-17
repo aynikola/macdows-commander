@@ -713,6 +713,25 @@ final class RichEditorController: NSWindowController, NSWindowDelegate, WKNaviga
     private let aiStatus = NSTextField(labelWithString: "")
     private let aiStopButton = NSButton()
     private var sourceAtOpening = ""
+    private var imagePicker: ImagePicker?
+    /// For a document made from another file (a Word file, say): the name Save As starts with.
+    var suggestedName: String? { didSet { updateTitle() } }
+
+    /// The content came from another file, so closing without saving would lose it.
+    func markImported() {
+        isDirty = true
+        updateTitle()
+    }
+    // The live preview beside the page: the document as it will look when saved.
+    private static let previewKey = "writer.showsPreview"
+    private let previewButton = NSButton()
+    private let previewDivider = NSView()
+    private(set) var previewWeb: WKWebView?
+    private let previewDelegate = WriterPreviewDelegate()
+    private var previewTimer: Timer?
+    private var fullWidth: [NSLayoutConstraint] = []
+    private var halfWidth: [NSLayoutConstraint] = []
+    private var showsPreview = false
     private(set) var isShowingSource = false
     var sourceTextForTests: NSTextView? { isShowingSource ? sourceView : nil }
     /// What the cursor is on, as the page's script reports it.
@@ -863,7 +882,6 @@ final class RichEditorController: NSWindowController, NSWindowDelegate, WKNaviga
         NSLayoutConstraint.activate([
             sourceScroll.topAnchor.constraint(equalTo: toolbar.bottomAnchor),
             sourceScroll.leadingAnchor.constraint(equalTo: content.leadingAnchor),
-            sourceScroll.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             sourceScroll.bottomAnchor.constraint(equalTo: content.bottomAnchor),
         ])
     }
@@ -912,6 +930,7 @@ final class RichEditorController: NSWindowController, NSWindowDelegate, WKNaviga
             isDirty = true
             updateTitle()
         }
+        schedulePreview()
     }
 
     /// Where relative pictures are looked up, for documents on this Mac.
@@ -1011,7 +1030,7 @@ final class RichEditorController: NSWindowController, NSWindowDelegate, WKNaviga
         guard let source else {
             let panel = NSSavePanel()
             panel.directoryURL = URL(fileURLWithPath: target.map { ($0.path as NSString).deletingLastPathComponent } ?? folder, isDirectory: true)
-            panel.nameFieldStringValue = target?.name ?? "belge.html"
+            panel.nameFieldStringValue = target?.name ?? suggestedName ?? "belge.html"
             panel.canCreateDirectories = true
             panel.isExtensionHidden = false
             let popup = NSPopUpButton(frame: .zero, pullsDown: false)
@@ -1038,7 +1057,7 @@ final class RichEditorController: NSWindowController, NSWindowDelegate, WKNaviga
         }
         // The Mac's save panel can't browse a server, so this asks for a name in the same folder.
         let directory = target.map { ($0.path as NSString).deletingLastPathComponent } ?? folder
-        let field = NSTextField(string: target?.name ?? "belge.html")
+        let field = NSTextField(string: target?.name ?? suggestedName ?? "belge.html")
         askForText(title: L10n.t("edit.saveAsTitle"), placeholder: "belge.html", field: field) { [weak self] name in
             guard let self, let name, name != ".", name != "..", !name.contains("/") else { return answer(nil) }
             let path = PathUtil.join(directory, name)
@@ -1087,7 +1106,7 @@ final class RichEditorController: NSWindowController, NSWindowDelegate, WKNaviga
             action(L10n.t("edit.save"), #selector(saveClicked)),
             action(L10n.t("edit.saveAs"), #selector(saveAsClicked)),
             action("🖨", tip: L10n.t("print.button") + " ⌘P", #selector(printCurrent(_:))),
-            sourceToggle(),
+            sourceToggle(), previewToggle(),
             tracked("bold", command("B", 0, tip: "⌘B")), tracked("italic", command("I", 1, tip: "⌘I")), tracked("underline", command("U", 2, tip: "⌘U")),
             tracked("h1", command("H1", 3, tip: "⌘1")), tracked("h2", command("H2", 4, tip: "⌘2")), tracked("h3", command("H3", 5, tip: "⌘3")), tracked("p", command("¶", 6, tip: "⌘0")),
             tracked("blockquote", command("❝", 7, tip: L10n.t("rich.quote"))),
@@ -1105,7 +1124,7 @@ final class RichEditorController: NSWindowController, NSWindowDelegate, WKNaviga
             aiMenu(),
             command("↶", 13, tip: "⌘Z"), command("↷", 14, tip: "⌘⇧Z"),
         ]
-        formatControls = views.compactMap { $0 as? NSControl }.filter { $0 !== sourceButton && $0.action != #selector(saveClicked) && $0.action != #selector(saveAsClicked) && $0.action != #selector(printCurrent(_:)) }
+        formatControls = views.compactMap { $0 as? NSControl }.filter { $0 !== sourceButton && $0 !== previewButton && $0.action != #selector(saveClicked) && $0.action != #selector(saveAsClicked) && $0.action != #selector(printCurrent(_:)) }
         aiStatus.font = AppFont.interface(11)
         aiStatus.textColor = .secondaryLabelColor
         aiStatus.lineBreakMode = .byTruncatingTail
@@ -1132,9 +1151,23 @@ final class RichEditorController: NSWindowController, NSWindowDelegate, WKNaviga
             toolbar.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             webView.topAnchor.constraint(equalTo: toolbar.bottomAnchor),
             webView.leadingAnchor.constraint(equalTo: content.leadingAnchor),
-            webView.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             webView.bottomAnchor.constraint(equalTo: content.bottomAnchor),
         ])
+        fullWidth = [webView.trailingAnchor.constraint(equalTo: content.trailingAnchor), sourceScroll.trailingAnchor.constraint(equalTo: content.trailingAnchor)]
+        halfWidth = [webView.trailingAnchor.constraint(equalTo: content.centerXAnchor), sourceScroll.trailingAnchor.constraint(equalTo: content.centerXAnchor)]
+        NSLayoutConstraint.activate(fullWidth)
+        previewDivider.wantsLayer = true
+        previewDivider.layer?.backgroundColor = NSColor.separatorColor.cgColor
+        previewDivider.isHidden = true
+        previewDivider.translatesAutoresizingMaskIntoConstraints = false
+        content.addSubview(previewDivider)
+        NSLayoutConstraint.activate([
+            previewDivider.topAnchor.constraint(equalTo: toolbar.bottomAnchor),
+            previewDivider.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+            previewDivider.widthAnchor.constraint(equalToConstant: 1),
+            previewDivider.leadingAnchor.constraint(equalTo: content.centerXAnchor),
+        ])
+        if UserDefaults.standard.object(forKey: Self.previewKey) as? Bool ?? true { setPreview(true) }
     }
 
     private var isMarkdown: Bool { target.map { Self.isMarkdownName($0.name) } ?? false }
@@ -1143,8 +1176,104 @@ final class RichEditorController: NSWindowController, NSWindowDelegate, WKNaviga
         ["md", "markdown", "mdown", "mkd"].contains((name as NSString).pathExtension.lowercased())
     }
 
+    // MARK: Preview
+
+    private func previewToggle() -> NSButton {
+        previewButton.title = "👁 " + L10n.t("rich.preview")
+        previewButton.bezelStyle = .rounded
+        previewButton.controlSize = .small
+        previewButton.font = AppFont.interface(12)
+        previewButton.refusesFirstResponder = true
+        previewButton.target = self
+        previewButton.action = #selector(previewClicked)
+        previewButton.toolTip = "⌘⇧P"
+        return previewButton
+    }
+
+    @objc private func previewClicked() {
+        setPreview(!showsPreview)
+        UserDefaults.standard.set(showsPreview, forKey: Self.previewKey)
+    }
+
+    func setPreview(_ on: Bool) {
+        guard on != showsPreview, let content = window?.contentView else { return }
+        showsPreview = on
+        previewButton.bezelColor = on ? Theme.accent : nil
+        previewButton.contentTintColor = on ? Theme.onAccent : nil
+        NSLayoutConstraint.deactivate(on ? fullWidth : halfWidth)
+        NSLayoutConstraint.activate(on ? halfWidth : fullWidth)
+        previewDivider.isHidden = !on
+        if on {
+            if previewWeb == nil {
+                let configuration = WKWebViewConfiguration()
+                // A page of this Mac runs its scripts as a browser would; one off a server never does.
+                configuration.defaultWebpagePreferences.allowsContentJavaScript = source == nil
+                configuration.setURLSchemeHandler(DocumentFilesHandler(source: source, queue: queue), forURLScheme: DocumentFilesHandler.scheme)
+                let web = WKWebView(frame: .zero, configuration: configuration)
+                web.navigationDelegate = previewDelegate
+                web.translatesAutoresizingMaskIntoConstraints = false
+                content.addSubview(web)
+                NSLayoutConstraint.activate([
+                    web.topAnchor.constraint(equalTo: webView.topAnchor),
+                    web.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+                    web.leadingAnchor.constraint(equalTo: content.centerXAnchor, constant: 1),
+                    web.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+                ])
+                previewWeb = web
+            }
+            previewWeb?.isHidden = false
+            if let window, window.frame.width < 1100, let screen = (window.screen ?? NSScreen.main)?.visibleFrame {
+                var frame = window.frame
+                frame.size.width = min(1100, screen.width)
+                frame.origin.x = max(screen.minX, min(frame.origin.x, screen.maxX - frame.width))
+                window.setFrame(frame, display: true)
+            }
+            updatePreview()
+        } else {
+            previewTimer?.invalidate()
+            previewWeb?.isHidden = true
+        }
+    }
+
+    private func schedulePreview() {
+        guard showsPreview else { return }
+        previewTimer?.invalidate()
+        previewTimer = Timer.scheduledTimer(withTimeInterval: 0.35, repeats: false) { [weak self] _ in self?.updatePreview() }
+    }
+
+    /// Shows the document as it will be saved, from what is on the page now or in the code view.
+    func updatePreview() {
+        guard showsPreview, didLoad else { return }
+        if isShowingSource {
+            renderPreview(sourceView.string)
+        } else {
+            evaluate(isMarkdown ? "mc.markdown()" : "mc.html()") { [weak self] result in
+                if let content = result as? String { self?.renderPreview(content) }
+            }
+        }
+    }
+
+    private func renderPreview(_ content: String) {
+        guard let web = previewWeb else { return }
+        let html: String
+        if isMarkdown {
+            html = Markdown.page(Markdown.splitFrontMatter(content).body)
+        } else {
+            html = page.isFragment ? RichDocument.balmyTemplate + content + RichDocument.closing : page.assembled(content: content)
+        }
+        var base = URLComponents()
+        base.scheme = DocumentFilesHandler.scheme
+        base.host = "doc"
+        base.path = folder.hasSuffix("/") ? folder : folder + "/"
+        // The same place in the page stays in view while it is typed into.
+        web.evaluateJavaScript("window.scrollY") { [weak self, weak web] position, _ in
+            self?.previewDelegate.scroll = (position as? Double) ?? 0
+            web?.loadHTMLString(html, baseURL: base.url)
+        }
+    }
+
     private func updateTitle() {
-        window?.title = target.map { "\($0.name) — \($0.path)" } ?? L10n.t("rich.untitled")
+        window?.title = target.map { "\($0.name) — \($0.path)" } ?? suggestedName ?? L10n.t("rich.untitled")
         window?.isDocumentEdited = isDirty
     }
 
@@ -1160,6 +1289,7 @@ final class RichEditorController: NSWindowController, NSWindowDelegate, WKNaviga
         didLoad = true
         window?.makeFirstResponder(webView)
         evaluate("mc.run('selectAll'); window.getSelection().collapseToStart(); mc.reportState();")
+        updatePreview()
         onLoaded?()
     }
 
@@ -1179,6 +1309,7 @@ final class RichEditorController: NSWindowController, NSWindowDelegate, WKNaviga
             isDirty = true
             updateTitle()
         }
+        schedulePreview()
     }
 
     // MARK: Commands
@@ -1247,10 +1378,13 @@ final class RichEditorController: NSWindowController, NSWindowDelegate, WKNaviga
 
     @objc private func imageClicked() {
         evaluate("mc.remember()")
-        // A picture on this Mac is referred to from the document's folder. On a server, or for one
-        // elsewhere, the address is typed in.
-        askForText(title: L10n.t("rich.image"), placeholder: L10n.t("rich.imageHint")) { [weak self] address in
+        guard let window else { return }
+        // A picture in the document's folder or near it is referred to from there; an address can be typed in.
+        let picker = ImagePicker(source: source, folder: folder, queue: queue)
+        imagePicker = picker
+        picker.run(on: window) { [weak self] address in
             guard let self else { return }
+            self.imagePicker = nil
             self.evaluate("mc.recall()")
             guard let address else { return }
             let quoted = Self.quoted(address)
@@ -1279,6 +1413,10 @@ final class RichEditorController: NSWindowController, NSWindowDelegate, WKNaviga
         }
         if key == "k", shift {
             toggleSource()
+            return true
+        }
+        if key == "p", shift {
+            previewClicked()
             return true
         }
         // In the code view the text field handles its own keys.
@@ -1591,5 +1729,22 @@ extension RichEditorController {
             }
             self.evaluate("mc.aiInsert(\(Self.quoted(padding.0 + result + padding.1)), \(replace))")
         }
+    }
+}
+
+/// Keeps the preview's place when it is redrawn, and lets links open in the browser, not in the preview.
+final class WriterPreviewDelegate: NSObject, WKNavigationDelegate {
+    var scroll: Double = 0
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard scroll > 0 else { return }
+        webView.evaluateJavaScript("window.scrollTo(0, \(scroll))", completionHandler: nil)
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        guard action.navigationType == .linkActivated, let url = action.request.url else { return decisionHandler(.allow) }
+        if url.scheme == DocumentFilesHandler.scheme, url.fragment != nil { return decisionHandler(.allow) }
+        if ["http", "https", "mailto"].contains(url.scheme?.lowercased() ?? "") { NSWorkspace.shared.open(url) }
+        decisionHandler(.cancel)
     }
 }

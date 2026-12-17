@@ -17,8 +17,8 @@ struct ViewerItem {
 
 enum ImageDecoder {
     /// Decoding at screen size instead of full size is what makes flipping through photos instant.
-    static func decode(_ url: URL, maxPixels: Int, pdfPage: Int = 0) -> (image: NSImage, pixelSize: NSSize)? {
-        if let moving = animated(url) { return moving }
+    static func decode(_ url: URL, maxPixels: Int, pdfPage: Int = 0, animated moves: Bool = true) -> (image: NSImage, pixelSize: NSSize)? {
+        if moves, let moving = animated(url) { return moving }
         if url.pathExtension.lowercased() == "pdf" {
             guard let page = ImageOps.renderPDF(url, page: pdfPage, dpi: 144, maxPixelSide: maxPixels) else { return nil }
             let size = NSSize(width: page.width, height: page.height)
@@ -119,6 +119,15 @@ final class ImageViewerController: NSWindowController, NSWindowDelegate, NSTextF
     var pdfPageCount = 0
     var pdfDPI: CGFloat = 200
 
+    /// Finds text in a PDF that is being read.
+    let findBar = FindBar()
+    /// All the pictures as thumbnails; Return switches between this and the one picture.
+    let grid = ThumbGridView()
+    private(set) var isGrid = false
+
+    /// How the picture is scaled: small ones stay small, or every one fills the window, or 100%.
+    enum ScaleMode { case auto, fill, actual }
+    var scaleMode = ScaleMode.auto
     let undoButton = NSButton()
     let redoButton = NSButton()
     let pdfDPIPopup = NSPopUpButton(frame: .zero, pullsDown: false)
@@ -223,16 +232,51 @@ final class ImageViewerController: NSWindowController, NSWindowDelegate, NSTextF
         reader.isHidden = true
         reader.translatesAutoresizingMaskIntoConstraints = false
         NotificationCenter.default.addObserver(self, selector: #selector(readerPageChanged), name: .PDFViewPageChanged, object: reader)
+        findBar.onSearch = { [weak self] needle, backwards, done in
+            guard let self else { return }
+            done(ViewerFind.find(needle, in: self.reader, backwards: backwards))
+        }
+        findBar.onClose = { [weak self] in
+            guard let self else { return }
+            self.reader.highlightedSelections = nil
+            self.reader.clearSelection()
+            if self.isReading { self.window?.makeFirstResponder(self.reader) }
+        }
         content.addSubview(toolbar)
+        content.addSubview(findBar)
         content.addSubview(scroll)
         content.addSubview(reader)
         content.addSubview(bars)
         content.addSubview(strip)
+        content.addSubview(grid)
+        grid.onOpen = { [weak self] in self?.exitGrid(to: $0) }
+        grid.onLayoutChange = { [weak self] in if self?.isGrid == true { self?.refreshTitle() } }
+        grid.loadThumb = { [weak self] index, pixels, done in
+            guard let self else { return done(nil) }
+            self.items[index].fetch { url in
+                guard let url else { return done(nil) }
+                self.thumbQueue.async {
+                    self.thumbSlots.wait()
+                    defer { self.thumbSlots.signal() }
+                    let image = ImageDecoder.decode(url, maxPixels: pixels, animated: false)?.image
+                    DispatchQueue.main.async { done(image) }
+                }
+            }
+        }
+        NSLayoutConstraint.activate([
+            grid.topAnchor.constraint(equalTo: content.safeAreaLayoutGuide.topAnchor),
+            grid.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            grid.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            grid.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+        ])
         NSLayoutConstraint.activate([
             toolbar.topAnchor.constraint(equalTo: content.safeAreaLayoutGuide.topAnchor),
             toolbar.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             toolbar.trailingAnchor.constraint(equalTo: content.trailingAnchor),
-            scroll.topAnchor.constraint(equalTo: toolbar.bottomAnchor),
+            findBar.topAnchor.constraint(equalTo: toolbar.bottomAnchor),
+            findBar.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            findBar.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            scroll.topAnchor.constraint(equalTo: findBar.bottomAnchor),
             scroll.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             scroll.bottomAnchor.constraint(equalTo: bars.topAnchor),
@@ -279,6 +323,9 @@ final class ImageViewerController: NSWindowController, NSWindowDelegate, NSTextF
         pdfGroup.spacing = 4
         pdfGroup.isHidden = true
         let views: [NSView] = [
+            ImageEditUI.button("▦", tip: L10n.t("image.grid") + " ↩", self, #selector(gridClicked)),
+            ImageEditUI.button("⤢", tip: L10n.t("image.fitWindow"), self, #selector(fitWindowClicked)),
+            ImageEditUI.button(L10n.t("image.actual"), tip: "100%", self, #selector(actualSizeClicked)),
             tool("image.crop", #selector(cropClicked)), tool("image.resize", #selector(resizeClicked)), tool("image.canvas", #selector(canvasClicked)),
             ImageEditUI.button("↺", tip: L10n.t("image.rotateLeft") + " [", self, #selector(rotateLeftClicked)),
             ImageEditUI.button("↻", tip: L10n.t("image.rotateRight") + " ]", self, #selector(rotateRightClicked)),
@@ -520,13 +567,60 @@ final class ImageViewerController: NSWindowController, NSWindowDelegate, NSTextF
     }
 
     /// Below 100% only when the picture does not fit. A small picture stays small until you zoom in.
+    /// "Fit" makes every picture fill the window; "100%" shows the real pixels.
     private var scaleToShow: CGFloat {
         let available = scroll.contentSize
         guard displayPixels.width > 0, displayPixels.height > 0, available.width > 0, available.height > 0 else { return 1 }
-        return min(1, min(available.width / displayPixels.width, available.height / displayPixels.height)) * zoom
+        let fit = min(available.width / displayPixels.width, available.height / displayPixels.height)
+        switch scaleMode {
+        case .auto: return min(1, fit) * zoom
+        case .fill: return fit * zoom
+        case .actual: return zoom
+        }
+    }
+
+    @objc func fitWindowClicked() {
+        scaleMode = .fill
+        setZoom(1)
+    }
+
+    @objc func actualSizeClicked() {
+        scaleMode = .actual
+        setZoom(1)
+    }
+
+    @objc func gridClicked() { isGrid ? exitGrid(to: grid.selectedIndex) : enterGrid() }
+
+    func enterGrid() {
+        guard !isGrid, items.count > 0 else { return }
+        leaveEdits { [weak self] in
+            guard let self else { return }
+            self.cancelTool()
+            self.isGrid = true
+            self.grid.reload(names: self.items.map(\.name), selecting: self.index)
+            self.grid.isHidden = false
+            self.window?.makeFirstResponder(self.grid.collection)
+            self.refreshTitle()
+        }
+    }
+
+    /// Back to one picture, as big as the window, which is the one chosen in the grid.
+    func exitGrid(to chosen: Int) {
+        guard isGrid else { return }
+        isGrid = false
+        grid.isHidden = true
+        scaleMode = .fill
+        zoom = 1
+        window?.makeFirstResponder(nil)
+        show(index: chosen, keepPage: false)
     }
 
     func refreshTitle() {
+        if isGrid {
+            let (columns, rows) = grid.columnsAndRows
+            window?.title = "\(items.count) — \(columns) × \(rows)"
+            return
+        }
         guard items.indices.contains(index) else { return }
         let item = items[index]
         let size = "\(Int(displayPixels.width))×\(Int(displayPixels.height))"
@@ -642,9 +736,19 @@ final class ImageViewerController: NSWindowController, NSWindowDelegate, NSTextF
             switch letter {
             case "s": saveAsClicked()
             case "p": printCurrent(nil)
+            case "f" where isReading: findBar.show()
             case "z": event.modifierFlags.contains(.shift) ? redoClicked() : undoClicked()
             default: return false
             }
+            return true
+        }
+        if event.modifierFlags.contains(.control), letter == "f", isReading {
+            findBar.show()
+            return true
+        }
+        if findBar.isEditing { return false }
+        if findBar.isOpen, event.keyCode == 53 {
+            findBar.hide()
             return true
         }
         if overlay.mode != .off {
@@ -655,6 +759,12 @@ final class ImageViewerController: NSWindowController, NSWindowDelegate, NSTextF
             }
             return true
         }
+        // Return: the thumbnails, and back to the picture. In the grid the arrows are the grid's own.
+        if event.keyCode == 36 || event.keyCode == 76, !isReading || !findBar.isOpen {
+            gridClicked()
+            return true
+        }
+        if isGrid, ![53, 99].contains(event.keyCode) { return false }
         switch event.keyCode {
         case 53, 99: // Esc, F3
             window?.performClose(nil)
@@ -714,7 +824,7 @@ final class TextViewerController: NSWindowController, NSWindowDelegate, WKNaviga
         let queue: DispatchQueue
     }
 
-    private static let showsPageKey = "viewer.showsPage"
+    static let showsPageKey = "viewer.showsPage"
     private let pageView: PageView?
     private var webView: WKWebView?
     private let textScroll: NSScrollView
@@ -771,36 +881,67 @@ final class TextViewerController: NSWindowController, NSWindowDelegate, WKNaviga
         textScroll.documentView = textView
         window.onKey = { [weak self] in self?.handleKey($0) ?? false }
 
-        guard pageView != nil, let content = window.contentView else {
-            window.contentView = textScroll
-            window.makeFirstResponder(textView)
-            return
+        guard let content = window.contentView else { return }
+        var views: [NSView] = []
+        if pageView != nil {
+            modes.segmentCount = 2
+            modes.setLabel(L10n.t("viewer.source"), forSegment: 0)
+            modes.setLabel(L10n.t("viewer.page"), forSegment: 1)
+            modes.trackingMode = .selectOne
+            modes.controlSize = .small
+            modes.font = AppFont.interface(12)
+            modes.target = self
+            modes.action = #selector(modeChanged)
+            modes.toolTip = "Tab"
+            modes.refusesFirstResponder = true
+            views.append(modes)
         }
-        modes.segmentCount = 2
-        modes.setLabel(L10n.t("viewer.source"), forSegment: 0)
-        modes.setLabel(L10n.t("viewer.page"), forSegment: 1)
-        modes.trackingMode = .selectOne
-        modes.controlSize = .small
-        modes.font = AppFont.interface(12)
-        modes.target = self
-        modes.action = #selector(modeChanged)
-        modes.toolTip = "Tab"
-        modes.refusesFirstResponder = true
-        modes.translatesAutoresizingMaskIntoConstraints = false
+        views += [ImageEditUI.button("🔍 " + L10n.t("find.button"), tip: "⌘F", self, #selector(findClicked)),
+                  ImageEditUI.button("🖨 " + L10n.t("print.button"), tip: "⌘P", self, #selector(printCurrent(_:))), NSView()]
+        let bar = NSStackView(views: views)
+        bar.spacing = 6
+        bar.edgeInsets = NSEdgeInsets(top: 6, left: 8, bottom: 6, right: 8)
+        bar.translatesAutoresizingMaskIntoConstraints = false
         textScroll.translatesAutoresizingMaskIntoConstraints = false
-        content.addSubview(modes)
+        findBar.onSearch = { [weak self] needle, backwards, done in self?.find(needle, backwards: backwards, done: done) }
+        findBar.onClose = { [weak self] in
+            guard let self else { return }
+            self.window?.makeFirstResponder(self.isShowingPage ? self.webView : self.textScroll.documentView)
+        }
+        content.addSubview(bar)
+        content.addSubview(findBar)
         content.addSubview(textScroll)
         NSLayoutConstraint.activate([
-            modes.topAnchor.constraint(equalTo: content.topAnchor, constant: 6),
-            modes.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 8),
-            textScroll.topAnchor.constraint(equalTo: modes.bottomAnchor, constant: 6),
+            bar.topAnchor.constraint(equalTo: content.topAnchor),
+            bar.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            bar.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            findBar.topAnchor.constraint(equalTo: bar.bottomAnchor),
+            findBar.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            findBar.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            textScroll.topAnchor.constraint(equalTo: findBar.bottomAnchor),
             textScroll.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             textScroll.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             textScroll.bottomAnchor.constraint(equalTo: content.bottomAnchor),
         ])
+        guard pageView != nil else {
+            window.makeFirstResponder(textView)
+            return
+        }
         // The page is what most people open these files to see, until they choose otherwise.
         let showsPage = UserDefaults.standard.object(forKey: Self.showsPageKey) as? Bool ?? true
         show(page: showsPage)
+    }
+
+    private let findBar = FindBar()
+
+    @objc func findClicked() { findBar.show() }
+
+    private func find(_ needle: String, backwards: Bool, done: @escaping (Bool) -> Void) {
+        if isShowingPage, let webView {
+            ViewerFind.find(needle, in: webView, backwards: backwards, done: done)
+        } else if let text = textScroll.documentView as? NSTextView {
+            done(ViewerFind.select(needle, in: text, backwards: backwards))
+        }
     }
 
     @objc func printCurrent(_ sender: Any?) {
@@ -812,11 +953,21 @@ final class TextViewerController: NSWindowController, NSWindowDelegate, WKNaviga
     }
 
     private func handleKey(_ event: NSEvent) -> Bool {
-        if event.modifierFlags.intersection([.command, .control, .option]) == .command, event.charactersIgnoringModifiers?.lowercased() == "p" {
+        let flags = event.modifierFlags.intersection([.command, .control, .option])
+        let letter = event.charactersIgnoringModifiers?.lowercased()
+        if flags == .command || flags == .control, letter == "f" {
+            findClicked()
+            return true
+        }
+        // In the find field the keys are the field's own.
+        if findBar.isEditing { return false }
+        if flags == .command, letter == "p" {
             printCurrent(nil)
             return true
         }
         switch event.keyCode {
+        case 53 where findBar.isOpen:
+            findBar.hide()
         case 53, 99:
             close()
         case 118:

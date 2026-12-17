@@ -613,6 +613,10 @@ final class PanelController: NSObject, NSTableViewDataSource, NSTableViewDelegat
             switch key {
             case "size" where a.size != b.size: order = a.size < b.size
             case "date" where a.date != b.date, "recent" where a.date != b.date: order = (a.date ?? .distantPast) < (b.date ?? .distantPast)
+            case "ext":
+                let left = (a.name as NSString).pathExtension, right = (b.name as NSString).pathExtension
+                let compared = left.localizedStandardCompare(right)
+                order = compared == .orderedSame ? a.name.localizedStandardCompare(b.name) == .orderedAscending : compared == .orderedAscending
             default: order = a.name.localizedStandardCompare(b.name) == .orderedAscending
             }
             return ascending ? order : !order
@@ -980,7 +984,7 @@ final class PanelController: NSObject, NSTableViewDataSource, NSTableViewDelegat
 
     /// Names start A to Z; sizes and dates start with the largest and newest. The same key again reverses it.
     func sort(by key: String) {
-        let ascending = key == sortKey ? !self.ascending : key == "name"
+        let ascending = key == sortKey ? !self.ascending : (key == "name" || key == "ext")
         table.sortDescriptors = [NSSortDescriptor(key: key, ascending: ascending)]
     }
 

@@ -28,8 +28,11 @@ Finder'dan sürükle | Panele bırakınca kopyalar, klasör satırına bırakın
 ⌘2 veya Ctrl+2 | Boyuta göre sırala, önce en büyük
 ⌘3 veya Ctrl+3 | Tarihe göre sırala, önce en yeni
 ⌘4 veya Ctrl+4 | En yeni üstte, klasörler ve dosyalar karışık
+⌘5 veya Ctrl+5 | Uzantıya göre sırala, A'dan Z'ye; yine basınca ters çevir
 ⌘L | En alttaki yol kutusu: yolu yapıştırıp Enter ile gidin, Esc vazgeçer
-Ctrl+A veya ⌘A | Hepsini işaretle; yine basınca işaretleri kaldır
+Ctrl+A, ⌘A, Num* veya * | Hepsini işaretle; yine basınca işaretleri kaldır
+Num+ | *.jpg;*.png gibi bir kalıpla işaretle (imlecin üstündeki dosyanın uzantısıyla başlar); pencerede Hiçbirini Seçme düğmesi de var
+⌘5 veya Ctrl+5 | Uzantıya göre sırala, A'dan Z'ye; yine basınca ters çevir
 Num + veya Ctrl+= | Kalıpla işaretle, örneğin *.jpg;*.png (İşaretle menüsü)
 Num - veya Ctrl+- | Kalıpla işaret kaldır
 Num * veya Ctrl+I | İşaretleri ters çevir (dosyalarda)
@@ -52,7 +55,7 @@ Dosya > Dosyayı Böl / Birleştir | Büyük dosyayı ad.001, ad.002… parçala
 F1 | Favori klasörler
 F2 | Diğer panelde bu klasörü aç
 F3 | Hızlı önizleme
-F4 | Editörde aç
+F4 | Editörde aç. Word dosyası (.docx, .doc, .rtf, .odt) yazı editöründe yeni belge olarak açılır, .docx veya HTML olarak kaydedilir; .xlsx dosyası formüllü küçük bir tablo editöründe açılır
 Shift+F4 | F4 için başka editör seç
 F5 | Diğer panele kopyala veya gönder
 F6 | Diğer panele taşı
@@ -60,9 +63,9 @@ Shift+F6 | Yeniden adlandır
 F7 | Yeni klasör
 Shift+F7 | Yeni dosya: txt, html veya md
 ⌥F2 | Karşılaştır: iki işaretli dosya, veya iki paneldeki dosyalar (aynı adlı varsa o)
-⌥F3 | Diğer panelde önizleme: imleçteki dosya, ok tuşlarıyla gezdikçe değişir; Esc kapatır
+⌥F3 | Diğer panelde önizleme, F3 ile aynı: imleçteki dosya, ok tuşlarıyla gezdikçe değişir; HTML ve Markdown sayfa olarak görünür, kaynağa geçiş düğmesi vardır; Esc kapatır
 F8 veya Delete (⌦) | Sil
-⌥F4 | Çıkış
+⌥F4 | HTML editörü: bu HTML dosyası ya da yeni bir belge, görsel olarak yazılır; yanında canlı önizleme ve resim seçici var (uygulamadan çıkmak için ⌘Q)
 F9 | Alttaki terminal, bu klasörde
 F10 | Yazı editörü: bu HTML dosyası veya yeni belge
 F11 | Paylaş: işaretli dosyalar veya imlecin üstündeki dosya
@@ -130,6 +133,9 @@ Sağ, Aşağı, Boşluk, Page Down | Sonraki resim
 Sol, Yukarı, Backspace, Page Up | Önceki resim
 Home / End | İlk / son resim
 + / - / 0 | Yakınlaştır / uzaklaştır / sığdır
+Enter veya ▦ | Klasördeki tüm resimler pencereyi dolduran satırlarda küçük resim olarak görünür (ona resimde 5 × 2 gibi), boyutu bir kaydırıcıyla ayarlanır; çift tık ya da tekrar Enter o resmi pencere kadar büyük gösterir
+⤢ / 100% | Resmi pencereye sığdır / gerçek pikselleriyle göster
+⌃F veya ⌘F | PDF içinde bul
 C | Kırp: sürükleyin, Enter uygular, Esc vazgeçer
 R | Resim boyutu
 K | Tuval boyutu
@@ -150,6 +156,8 @@ Esc veya F3 | Kapat
 
 ## F3 önizleme (HTML ve Markdown)
 Tab | Kaynak ile görünüm arasında geç
+⌃F veya ⌘F | Dosyada bul
+⌘P | Yazdır
 F4 | Editörde aç
 Esc veya F3 | Kapat
 

@@ -4,7 +4,7 @@ macOS için Windows Commander ruhunda, iki panelli yerel dosya yöneticisi. Swif
 
 [English](README.md) · **Türkçe**
 
-**[⬇ Mac için indir (DMG, 13.9 MB)](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.5.5.dmg)** · macOS 13+, Apple Silicon ve Intel · [tüm sürümler](https://github.com/aynikola/macdows-commander/releases) · **[📖 Videolu yardım](https://aynikola.github.io/macdows-commander/help/tr/)**
+**[⬇ Mac için indir (DMG, 13.9 MB)](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.5.6.dmg)** · macOS 13+, Apple Silicon ve Intel · [tüm sürümler](https://github.com/aynikola/macdows-commander/releases) · **[📖 Videolu yardım](https://aynikola.github.io/macdows-commander/help/tr/)**
 
 ![Macdows Commander: dosya panelleri, terminal, kod editörü ve resim aracı](docs/images/hero.jpg)
 
@@ -58,9 +58,13 @@ HTML, CSS, JavaScript ve PHP renklendirmesi; sözdizimi hataları kendi satırı
 
 ![PHP hatasını satırında gösteren kod editörü](docs/images/code-editor.jpg)
 
-### Yazı editörü (F10)
+### Word ve Excel dosyaları (F4)
 
-HTML veya Markdown'u doğrudan sayfanın üstüne yazarsınız, kaynak bir tuş uzaktadır. Araç çubuğu imlecin bulunduğu biçimi gösterir, tablolara satır ve sütun eklenip silinir. Yapıştırılan metinde yalnızca düğmelerle yapılabilenler kalır; diğer etiket, öznitelik ve betikler silinir.
+Word dosyasında (.docx, .doc, .rtf, .odt) `F4` metni, kalın yazıyı, listeleri ve tabloları yazı editöründe yeni belge olarak açar; .docx veya HTML olarak kaydedilir. .xlsx dosyasında `F4` küçük bir tablo editörü açar: ilk sayfanın değerleri ve formülleri (`=SUM(A1:A5)`, `+ - * /`, AVERAGE, MIN, MAX, COUNT), satır ve sütun ekleme/silme, .xlsx veya CSV olarak kaydetme. Renkler, grafikler ve diğer sayfalar korunmaz; bu yüzden ilk kayıtta sorar.
+
+### Yazı editörü (F10, ⌥F4)
+
+HTML veya Markdown'u doğrudan sayfanın üstüne yazarsınız, kaynak bir tuş uzaktadır. Sayfanın yanındaki canlı önizleme belgenin kaydedilince nasıl görüneceğini gösterir; resim düğmesi belgenin klasöründen, Finder'dan ya da internet adresiyle resim seçmek için küçük bir dosya yöneticisi açar. Araç çubuğu imlecin bulunduğu biçimi gösterir, tablolara satır ve sütun eklenip silinir. Yapıştırılan metinde yalnızca düğmelerle yapılabilenler kalır; diğer etiket, öznitelik ve betikler silinir.
 
 **Farklı Kaydet** belgeyi dönüştürür: HTML, Markdown, PDF, Word (.docx) veya Pages. PDF, Word ve Pages birer kopyadır; yazdığınız belge olduğu gibi kalır. Pages'e kaydetmek için Pages uygulaması gerekir; macOS onu kontrol etmek için bir kez izin sorar. `⌘P` yazdırır.
 
@@ -70,7 +74,7 @@ HTML veya Markdown'u doğrudan sayfanın üstüne yazarsınız, kaynak bir tuş 
 
 ### Görüntüleyici ve resim aracı (F3)
 
-Resimler gerçek boyutunda açılır; PSD ve HEIC de. Kırpma, resim ve tuval boyutu, döndürme, çevirme, renkli ve gölgeli yazı. Farklı Kaydet PNG, JPG, WebP veya GIF'e dönüştürür. PDF sayfaları da açılır ve resim olarak kaydedilir. HTML ve Markdown dosyaları sayfa veya kaynak olarak görünür; içlerindeki betikler çalışmaz.
+Resimler gerçek boyutunda açılır; PSD ve HEIC de. `Enter` hepsini küçük resim olarak gösterir (boyutu ayarlanır) ve geri döner; bir düğme resmi pencereye sığdırır ya da %100 gösterir. Kırpma, resim ve tuval boyutu, döndürme, çevirme, renkli ve gölgeli yazı. Farklı Kaydet PNG, JPG, WebP veya GIF'e dönüştürür. PDF sayfaları da açılır ve resim olarak kaydedilir. HTML ve Markdown dosyaları sayfa veya kaynak olarak görünür; içlerindeki betikler çalışmaz.
 
 | | |
 |---|---|
@@ -126,7 +130,7 @@ Tüm kısayollar ve kılavuz için uygulamada `⌥F1`'e basın; Türkçe ve İng
 
 ## İndirme
 
-[DMG'yi indirin](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.5.5.dmg), açın ve **Macdows Commander**'ı yanındaki **Applications** (Uygulamalar) klasörünün üstüne sürükleyin. macOS 13 veya üstündeki Apple Silicon ve Intel Mac'lerde çalışır. Uygulamanın zip'i de [Releases](https://github.com/aynikola/macdows-commander/releases/latest) sayfasında.
+[DMG'yi indirin](https://github.com/aynikola/macdows-commander/releases/latest/download/Macdows-Commander-1.5.6.dmg), açın ve **Macdows Commander**'ı yanındaki **Applications** (Uygulamalar) klasörünün üstüne sürükleyin. macOS 13 veya üstündeki Apple Silicon ve Intel Mac'lerde çalışır. Uygulamanın zip'i de [Releases](https://github.com/aynikola/macdows-commander/releases/latest) sayfasında.
 
 Uygulama henüz bir Apple geliştirici hesabıyla imzalı değil, bu yüzden macOS ilk açılışta bir kez sorar:
 

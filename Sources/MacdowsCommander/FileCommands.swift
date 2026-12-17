@@ -26,9 +26,14 @@ extension MainWindowController {
         stack.frame = NSRect(x: 0, y: 0, width: 320, height: 52)
         alert.accessoryView = stack
         alert.addButton(withTitle: L10n.t("common.ok"))
+        alert.addButton(withTitle: L10n.t("mark.clearAll"))
         addCancel(to: alert)
         alert.window.initialFirstResponder = field
         present(alert) { button in
+            if button == 1 {
+                panel.clearMarks()
+                return
+            }
             let mask = field.stringValue.trimmingCharacters(in: .whitespaces)
             guard button == 0, !mask.isEmpty else { return }
             UserDefaults.standard.set(mask, forKey: "mark.lastMask")

@@ -1,6 +1,7 @@
 import AppKit
 import AVKit
 import Quartz
+import WebKit
 
 extension NSView {
     /// The pane takes the room the panel has: what is shown inside must never push the window or the panels bigger.
@@ -164,7 +165,7 @@ final class InfoPaneContent: NSView {
 }
 
 /// What the ⌥F3 pane shows for the file under the cursor.
-final class PreviewPaneContent: NSView {
+final class PreviewPaneContent: NSView, WKNavigationDelegate {
     private let imageView = NSImageView()
     private let textScroll = NSTextView.scrollableTextView()
     private let player = AVPlayerView()
@@ -174,9 +175,16 @@ final class PreviewPaneContent: NSView {
 
     private var textView: NSTextView? { textScroll.documentView as? NSTextView }
 
-    enum Shown { case nothing, image, text, media, message, document }
+    /// An HTML or Markdown file is shown as the page, as F3 does, with a switch to its code.
+    private var web: WKWebView?
+    private let modes = NSSegmentedControl()
+    private var pageText = ""
+    private var textTop: NSLayoutConstraint?
+    private var webTop: NSLayoutConstraint?
+
+    enum Shown { case nothing, image, text, media, message, document, page }
     private(set) var kind = Shown.nothing
-    var shownText: String { kind == .text ? textView?.string ?? "" : message.stringValue }
+    var shownText: String { kind == .text ? textView?.string ?? "" : kind == .page ? pageText : message.stringValue }
 
     init() {
         super.init(frame: .zero)
@@ -197,9 +205,27 @@ final class PreviewPaneContent: NSView {
             view.fitsAvailableRoom()
             addSubview(view)
         }
+        modes.segmentCount = 2
+        modes.setLabel(L10n.t("viewer.source"), forSegment: 0)
+        modes.setLabel(L10n.t("viewer.page"), forSegment: 1)
+        modes.trackingMode = .selectOne
+        modes.controlSize = .small
+        modes.font = AppFont.interface(11)
+        modes.target = self
+        modes.action = #selector(modeChanged)
+        modes.refusesFirstResponder = true
+        modes.translatesAutoresizingMaskIntoConstraints = false
+        modes.isHidden = true
+        addSubview(modes)
+        NSLayoutConstraint.activate([
+            modes.topAnchor.constraint(equalTo: topAnchor, constant: 4),
+            modes.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
+        ])
+        textTop = textScroll.topAnchor.constraint(equalTo: topAnchor, constant: 4)
+        textTop?.isActive = true
         for view in [imageView, textScroll, player] as [NSView] {
+            if view !== textScroll { view.topAnchor.constraint(equalTo: topAnchor, constant: 4).isActive = true }
             NSLayoutConstraint.activate([
-                view.topAnchor.constraint(equalTo: topAnchor, constant: 4),
                 view.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4),
                 view.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4),
                 view.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
@@ -215,10 +241,69 @@ final class PreviewPaneContent: NSView {
     required init?(coder: NSCoder) { fatalError("Not used") }
 
     private func only(_ view: NSView) {
-        kind = view === imageView ? .image : view === textScroll ? .text : view === player ? .media : .message
+        kind = view === imageView ? .image : view === textScroll ? .text : view === player ? .media : view === web ? .page : .message
         if view !== player { player.player?.pause() }
         quickLook?.isHidden = true
         for other in [imageView, textScroll, player, message] as [NSView] { other.isHidden = other !== view }
+        if view !== web {
+            web?.removeFromSuperview()
+            web = nil
+        }
+        if kind != .page { modes.isHidden = true }
+        textTop?.constant = 4
+    }
+
+    func show(page: TextViewerController.PageView, source text: String) {
+        pageText = text
+        web?.removeFromSuperview()
+        let configuration = WKWebViewConfiguration()
+        // Looked at only: scripts in the file do not run.
+        configuration.defaultWebpagePreferences.allowsContentJavaScript = false
+        configuration.setURLSchemeHandler(DocumentFilesHandler(source: page.source, queue: page.queue), forURLScheme: DocumentFilesHandler.scheme)
+        let view = WKWebView(frame: .zero, configuration: configuration)
+        view.navigationDelegate = self
+        view.translatesAutoresizingMaskIntoConstraints = false
+        view.fitsAvailableRoom()
+        addSubview(view)
+        NSLayoutConstraint.activate([
+            view.topAnchor.constraint(equalTo: topAnchor, constant: 30),
+            view.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4),
+            view.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4),
+            view.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
+        ])
+        var base = URLComponents()
+        base.scheme = DocumentFilesHandler.scheme
+        base.host = "doc"
+        base.path = page.folder.hasSuffix("/") ? page.folder : page.folder + "/"
+        view.loadHTMLString(page.html, baseURL: base.url)
+        web = view
+        textView?.font = AppFont.mono
+        textView?.string = text
+        textView?.scrollToBeginningOfDocument(nil)
+        only(view)
+        modes.isHidden = false
+        textTop?.constant = 30
+        let showsPage = UserDefaults.standard.object(forKey: TextViewerController.showsPageKey) as? Bool ?? true
+        modes.selectedSegment = showsPage ? 1 : 0
+        applyMode()
+    }
+
+    @objc private func modeChanged() {
+        UserDefaults.standard.set(modes.selectedSegment == 1, forKey: TextViewerController.showsPageKey)
+        applyMode()
+    }
+
+    private func applyMode() {
+        let page = modes.selectedSegment == 1
+        web?.isHidden = !page
+        textScroll.isHidden = page
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        guard action.navigationType == .linkActivated, let url = action.request.url else { return decisionHandler(.allow) }
+        if url.scheme == DocumentFilesHandler.scheme, url.fragment != nil { return decisionHandler(.allow) }
+        if ["http", "https", "mailto"].contains(url.scheme?.lowercased() ?? "") { NSWorkspace.shared.open(url) }
+        decisionHandler(.cancel)
     }
 
     func show(image: NSImage) {
@@ -267,6 +352,8 @@ final class PreviewPaneContent: NSView {
     }
 
     func stop() {
+        web?.removeFromSuperview()
+        web = nil
         player.player?.pause()
         player.player = nil
         quickLook?.close()

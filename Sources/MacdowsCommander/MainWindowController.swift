@@ -202,7 +202,7 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
             ("F6", "key.move", #selector(moveClicked)),
             ("F7", "key.mkdir", #selector(mkdirClicked)),
             ("F8", "key.delete", #selector(deleteClicked)),
-            ("⌥F4", "key.exit", #selector(exitClicked)),
+            ("⌥F4", "key.html", #selector(htmlEditorClicked)),
             ("F1", "key.favorites", #selector(favoritesClicked)),
             ("F2", "key.same", #selector(mirrorClicked(_:))),
             ("⌃Q", "key.size", #selector(sizeClicked)),
@@ -396,7 +396,7 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
             closeSidePane()
             return true
         }
-        if flags == .control, let key = event.charactersIgnoringModifiers, let order = ["1": "name", "2": "size", "3": "date", "4": "recent"][key] {
+        if flags == .control, let key = event.charactersIgnoringModifiers, let order = ["1": "name", "2": "size", "3": "date", "4": "recent", "5": "ext"][key] {
             panel.sort(by: order)
             return true
         }
@@ -411,7 +411,7 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
         if flags == .option {
             switch event.keyCode {
             case 122: HelpWindowController.show() // Option+F1
-            case 118: NSApp.terminate(nil) // Option+F4, as in Windows
+            case 118: openWriter() // Option+F4: the HTML editor with its live preview
             case 69: panel.markSameExtension() // Option+Num+
             case 120: compareFiles() // Option+F2
             case 99: toggleSidePane(.preview) // Option+F3
@@ -429,6 +429,10 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
         }
         if flags.contains(.command) || flags.contains(.control) || flags.contains(.option) { return false }
         let shift = flags.contains(.shift)
+        if event.characters == "*" { // the * on the main keyboard
+            panel.markAll()
+            return true
+        }
         switch event.keyCode {
         case 114: // Insert on PC keyboards reaches macOS as Help
             panel.toggleMark(at: panel.table.selectedRow, advance: true)
@@ -462,7 +466,7 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
         case 100, 117: deleteSelection() // F8, forward delete
         case 69: markGroupClicked(nil) // Num+
         case 78: unmarkGroupClicked(nil) // Num-
-        case 67: panel.invertMarks() // Num*
+        case 67: panel.markAll() // Num*: everything, and again to clear
         case 101: // F9
             if shift { openTerminal() } else { showTerminal() }
         case 109: openWriter() // F10
@@ -482,7 +486,7 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
     // MARK: Button and menu actions
 
     @objc private func favoritesClicked() { showFavoritesMenu() }
-    @objc private func exitClicked() { NSApp.terminate(nil) }
+    @objc private func htmlEditorClicked() { openWriter() }
     @objc private func sizeClicked() { showInfo() }
     @objc private func viewClicked() { showPreview() }
     @objc private func editClicked() { edit(forceChoice: false) }
@@ -1062,6 +1066,12 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
             launchWithAssociatedApp(entry, in: panel)
             return
         }
+        if SheetEditorController.isSheet(entry.name) {
+            return openSheet(entry, in: panel)
+        }
+        if DocumentImport.isImportable(entry.name) {
+            return openWordFile(entry, in: panel)
+        }
         if entry.size > EditorWindowController.sizeLimit {
             showToast(L10n.t("edit.tooBig", entry.name))
             return
@@ -1316,6 +1326,7 @@ final class MainWindowController: NSWindowController, NSTextFieldDelegate, NSWin
     @objc func sortBySize(_ sender: Any?) { active.sort(by: "size") }
     @objc func sortByDate(_ sender: Any?) { active.sort(by: "date") }
     @objc func sortByRecent(_ sender: Any?) { active.sort(by: "recent") }
+    @objc func sortByExtension(_ sender: Any?) { active.sort(by: "ext") }
 
     /// Opens a folder in `panel`, or the folder of a file with the file selected. A relative path starts at the panel's folder.
     func goTo(_ typed: String, in panel: PanelController) {
@@ -2788,7 +2799,10 @@ extension MainWindowController {
         localCopy(of: entry, in: panel) { [weak self] url in
             guard let self, self.sideToken == token, let content = self.previewContent else { return }
             guard let url else { return content.show(message: L10n.t("preview.none", entry.name)) }
-            if self.isImage(entry.name) {
+            if (entry.name as NSString).pathExtension.lowercased() == "pdf" {
+                // All the pages, as F3 shows them, not only the first.
+                content.show(document: url)
+            } else if self.isImage(entry.name) {
                 DispatchQueue.global(qos: .userInitiated).async {
                     let decoded = ImageDecoder.decode(url, maxPixels: 1800)
                     DispatchQueue.main.async {
@@ -2805,10 +2819,48 @@ extension MainWindowController {
                     let text = TextViewerController.readText(url)
                     DispatchQueue.main.async {
                         guard self.sideToken == token else { return }
-                        if let text { self.previewContent?.show(text: String(text.prefix(Self.previewTextLimit))) } else { self.previewContent?.show(message: L10n.t("preview.none", entry.name)) }
+                        if let text, let html = TextViewerController.pageHTML(fileName: entry.name, text: text) {
+                            let page = TextViewerController.PageView(html: html, folder: panel.path, source: panel.source.isRemote ? panel.source : nil, queue: self.downloadQueue)
+                            self.previewContent?.show(page: page, source: String(text.prefix(Self.previewTextLimit)))
+                        } else if let text { self.previewContent?.show(text: String(text.prefix(Self.previewTextLimit))) } else { self.previewContent?.show(message: L10n.t("preview.none", entry.name)) }
                     }
                 }
             }
+        }
+    }
+}
+
+// MARK: F4 on Word and Excel files
+
+extension MainWindowController {
+    /// An .xlsx file in the small sheet editor. Only for files on this Mac.
+    fileprivate func openSheet(_ entry: FileEntry, in panel: PanelController) {
+        guard !panel.source.isRemote else { return launchWithAssociatedApp(entry, in: panel) }
+        let url = URL(fileURLWithPath: PathUtil.join(panel.path, entry.name))
+        if let open = viewers.compactMap({ $0 as? SheetEditorController }).first(where: { $0.window?.title == entry.name }) {
+            open.showWindow(nil)
+            return
+        }
+        guard let sheet = try? SheetFile.read(url) else { return showError(L10n.t("sheet.openFailed", entry.name)) }
+        let editor = SheetEditorController(url: url, sheet: sheet, title: entry.name)
+        editor.onSaved = { [weak panel] in panel?.reload() }
+        editor.onMessage = { [weak self] in self?.showToast($0) }
+        viewers.append(editor)
+        editor.onClosed = { [weak self, weak editor] in self?.viewers.removeAll { $0 === editor } }
+        editor.showWindow(nil)
+    }
+
+    /// A Word file (or .doc, .rtf, .odt) opens in the Write editor as a new document, to be saved as .docx or HTML.
+    fileprivate func openWordFile(_ entry: FileEntry, in panel: PanelController) {
+        if panel.source.isRemote { showToast(L10n.t("status.downloading", entry.name)) }
+        localCopy(of: entry, in: panel, reuse: false) { [weak self, weak panel] url in
+            guard let self, let panel, let url else { return }
+            guard let html = DocumentImport.html(from: url) else { return self.showError(L10n.t("word.openFailed", entry.name)) }
+            let source = panel.source.isRemote ? panel.source : nil
+            let editor = RichEditorController(target: nil, file: EditorDocument(text: html, encoding: .utf8, usesCRLF: false), stamp: nil, folder: panel.path, source: source, queue: self.downloadQueue)
+            editor.suggestedName = ((entry.name as NSString).deletingPathExtension as String) + ".docx"
+            editor.markImported()
+            editor.configured(by: self, panel: panel).showWindow(nil)
         }
     }
 }
